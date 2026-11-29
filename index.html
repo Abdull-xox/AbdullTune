@@ -410,9 +410,6 @@
   /* phones held sideways: keep the player bar slim */
   @media(max-height:480px) and (orientation:landscape){
     body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
-    .player-bar{flex-wrap:nowrap;padding:8px 12px}
-    .seek{width:auto;flex:1}
-    .ctrl{width:auto;gap:8px}
     .stage{flex-direction:row;text-align:left}
     .eq{justify-content:flex-start}
   }
@@ -421,10 +418,10 @@
   /* thin progress line at the top of the page that fills as you scroll */
   .scrollbar{position:fixed;top:0;left:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);
     background:linear-gradient(90deg,var(--pink),var(--amber));z-index:50;pointer-events:none}
-  /* heart burst: little dots fly out when you favorite a song */
-  .burst{position:fixed;width:7px;height:7px;border-radius:50%;background:var(--pink);pointer-events:none;z-index:60;
-    animation:burst .7s ease-out forwards}
-  @keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+  /* favorite: one small heart floats up from the button and fades away */
+  .floatheart{position:fixed;translate:-50% -50%;color:var(--pink);font-size:22px;line-height:1;pointer-events:none;z-index:60;
+    animation:floatheart .8s ease-out forwards}
+  @keyframes floatheart{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-38px) scale(1.35)}}
   /* the numbers on the library cards bounce when they change */
   #fav-count,#pl-count,#offline-count{display:inline-block}
   .bump{animation:bump .45s cubic-bezier(.3,1.6,.5,1)}
@@ -576,29 +573,6 @@
     .glow.art{filter:blur(32px) saturate(1.3)}
   }
   /* ---------- Small and sideways screens (checked at 280px to 1920px) ---------- */
-  /* phones held sideways: the player bar uses the whole width and every button stays on screen */
-  @media(max-height:640px) and (orientation:landscape) and (min-width:700px){
-    .player-bar{max-width:none;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));gap:6px 8px}
-    .player-bar .mini{width:38px;height:38px}
-    .player-bar .ic{width:38px;height:38px}
-    .player-bar .ic.big{width:46px;height:46px}
-    .player-bar .ic.wide{width:auto;padding:0 10px}
-    .player-bar #dl-btn.ic.wide{height:38px;padding:0 10px}
-    .ctrl{flex:none;gap:6px}
-    .seek{flex:1 1 0;min-width:70px;gap:6px}
-    #now-playing{min-width:0}
-  }
-  @media(max-height:480px) and (orientation:landscape){
-    .player-bar{max-width:none;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));gap:6px 8px}
-    .player-bar .mini{width:38px;height:38px}
-    .player-bar .ic{width:38px;height:38px}
-    .player-bar .ic.big{width:46px;height:46px}
-    .player-bar .ic.wide{width:auto;padding:0 10px}
-    .player-bar #dl-btn.ic.wide{height:38px;padding:0 10px}
-    .ctrl{flex:none;gap:6px}
-    .seek{flex:1 1 0;min-width:70px;gap:6px}
-    #now-playing{min-width:0}
-  }
   /* very narrow screens (foldables, small phones): header and player bar shrink instead of overflowing */
   @media(max-width:340px){
     h1{font-size:20px}
@@ -614,15 +588,6 @@
     .ctrl{gap:4px}
     .navcard{padding:10px}
     .stage{padding:14px}
-  }
-  /* small phones held sideways (about 570px wide): icon-only Offline button, no cover thumbnail */
-  @media(max-height:480px) and (orientation:landscape) and (max-width:620px){
-    .player-bar .mini{display:none}
-    .player-bar .ic,.player-bar .ic.wide{width:36px;height:36px}
-    .player-bar .ic.big{width:42px;height:42px}
-    .player-bar #dl-btn.ic.wide{font-size:0;padding:0;width:36px;height:36px;gap:0;justify-content:center}
-    .player-bar #dl-btn.ic.wide .i{width:18px;height:18px}
-    .ctrl{gap:4px}
   }
   /* ---------- Install App button + help window ---------- */
   .dl-app{border:0;cursor:pointer;font-family:inherit;-webkit-appearance:none;appearance:none}
@@ -703,6 +668,75 @@
   @media(hover:hover){.chips a:hover{transform:translateY(-2px);border-color:var(--pink);box-shadow:0 8px 20px #0006}}
   .chips a:active{transform:scale(.96)}
   @media(max-width:600px){.chips a{min-height:40px}}
+
+  /* ---------- "Hear full song on YouTube" link on 30-second previews ---------- */
+  .yt-full{display:inline-flex;align-items:center;gap:6px;min-height:30px;max-width:100%;color:var(--pink);font-size:13px;font-weight:700;text-decoration:none}
+  .yt-full[hidden]{display:none}
+  .yt-full span{text-decoration:underline;text-underline-offset:3px}
+  .yt-full:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+  .meta .yt-full{display:flex;width:fit-content;margin-top:2px}
+  .player-bar .yt-full{order:10;flex:0 0 100%;justify-content:center;min-height:24px}
+
+  /* ---------- Animated buttons inside Playlists (normal button colors) ---------- */
+  .chips button.plbtn,#pl-box button{min-height:50px;padding:12px 24px;font-size:16px;font-weight:700}
+  .chips button.plbtn,#pl-box button.plbtn{position:relative;overflow:hidden;animation:plpulse 2.2s ease-in-out infinite}
+  .chips button.plbtn:nth-child(2){animation-delay:.25s}
+  .chips button.plbtn:nth-child(3){animation-delay:.5s}
+  .chips button.plbtn::after{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;pointer-events:none;
+    background:linear-gradient(100deg,transparent,#ffffff2e,transparent);transform:skewX(-18deg);animation:tileshine 3.5s ease-in-out infinite}
+  /* "scale" keeps the tap and hover effects (which use "transform") working */
+  @keyframes plpulse{50%{scale:1.05}}
+
+  /* ---------- Website animations ---------- */
+  h1{background:linear-gradient(90deg,var(--text),var(--pink),var(--amber),var(--text));background-size:300% 100%;
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:rise .7s both,titleflow 6s linear infinite}
+  @keyframes titleflow{from{background-position:0% 0}to{background-position:300% 0}}
+  .navcard:not(#pl-tab-btn) .ni{animation:iconfloat 3s ease-in-out infinite}
+  .navcard:nth-child(2) .ni{animation-delay:.4s}.navcard:nth-child(4) .ni{animation-delay:1.2s}
+  @keyframes iconfloat{50%{translate:0 -5px}}
+  button.tile::before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;z-index:1;pointer-events:none;
+    background:linear-gradient(100deg,transparent,#ffffff30,transparent);transform:skewX(-18deg);animation:tileshine 6s ease-in-out infinite}
+  button.tile:nth-child(3n+2)::before{animation-delay:1.3s}
+  button.tile:nth-child(3n)::before{animation-delay:2.6s}
+  @keyframes tileshine{0%,65%{left:-70%}100%{left:140%}}
+  button.tile .av,button.tile .gi{animation:iconfloat 4s ease-in-out infinite}
+  .stage{animation:rise .8s .15s both,stageglow 4s ease-in-out 1s infinite}
+  @keyframes stageglow{50%{box-shadow:0 0 34px #ff4d8d40}}
+
+  /* ---------- Empty boxes (no playlists, favorites, offline songs or tracks) ---------- */
+  .emptybox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
+    min-height:162px;padding:28px 18px;margin:0 0 14px;border-radius:20px;background:#12090a;border:1px solid #ff4d4d24;animation:rise .5s both}
+  .emptybox strong{font-size:20px;line-height:1.3;color:#fff}
+  .emptybox span{font-size:15px;line-height:1.5;color:#94a3b8}
+  @media(max-width:600px){.emptybox{min-height:140px;border-radius:16px}.emptybox strong{font-size:18px}.emptybox span{font-size:14px}}
+
+  /* ---------- Same player bar on every device: song and buttons, then the full-width seek bar, then the controls ---------- */
+  .player-bar{flex-wrap:wrap}
+  .player-bar .seek{order:1;flex:0 0 100%;width:100%}
+  .player-bar .ctrl{order:2;flex:0 0 100%;width:100%}
+  /* short screens (small laptops, zoomed windows, sideways phones): same layout, only a little smaller */
+  @media(max-height:700px){
+    .player-bar{padding:8px 12px;gap:4px 10px}
+    .player-bar .mini{width:38px;height:38px}
+    .player-bar .ic{width:36px;height:36px}
+    .player-bar .ic.big{width:44px;height:44px}
+    .player-bar .ic.wide{width:auto;padding:0 12px}
+    .player-bar #dl-btn.ic.wide{height:36px}
+  }
+  @media(max-height:420px){
+    .player-bar{padding:5px 10px;gap:1px 8px}
+    .player-bar .mini{width:32px;height:32px}
+    .player-bar .ic{width:32px;height:32px}
+    .player-bar .ic.big{width:38px;height:38px}
+    .player-bar #dl-btn.ic.wide{height:32px}
+    .player-bar .seek input{height:18px}
+    .player-bar .yt-full{min-height:18px}
+  }
+  @media(max-width:340px){
+    .player-bar{padding:8px;gap:6px}
+    .player-bar #dl-btn.ic.wide{width:36px;padding:0}
+    .player-bar .ctrl{gap:4px}
+  }
 </style>
 </head>
 <body>
@@ -837,7 +871,6 @@
       <span class="byline">By Abdull</span>
     </div>
     <div class="foot-note">
-      <span>Stream songs and save them for offline listening. Music provided by Audius.</span>
       <span>&copy; 2026 Abdulltune. All rights reserved.</span>
     </div>
   </footer>
@@ -856,6 +889,7 @@
       <button class="ic" id="next-btn" type="button" title="Next" aria-label="Next"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5.5v13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M5.5 6.5v11L14 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
       <button class="ic" id="repeat-btn" type="button" title="Repeat" aria-label="Repeat: off" aria-pressed="false">&#8635;</button>
     </div>
+    <a class="yt-full" id="yt-full" target="_blank" rel="noopener noreferrer" hidden></a>
     <audio id="audio" crossorigin="anonymous"></audio>
   </div>
 
@@ -1130,7 +1164,21 @@
   const ICON_PLAY = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13L19 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   const ICON_PAUSE = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.6" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.6" fill="currentColor"/></svg>';
   const DL_LABEL = ICON_DL + " Offline";
+  $("yt-full").onclick = () => audioEl.pause();
+  // "Hear full song on YouTube": opens a YouTube search for this exact song and singer
+  function setYtLink(a, it) {
+    const artist = it.artist === "Unknown Artist" ? "" : it.artist;
+    a.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(`${it.title} ${artist}`.trim());
+    a.innerHTML = "<span>Hear full song on YouTube</span>";
+    a.setAttribute("aria-label", `Hear full song on YouTube: ${it.title}`);
+  }
+  function updateYtLink() {
+    const a = $("yt-full"), it = queue[qIndex];
+    a.hidden = !(it && it.preview);
+    if (!a.hidden) setYtLink(a, it);
+  }
   async function updateDlBtn() {
+    updateYtLink(); // runs whenever the song in the player changes
     const b = $("dl-btn");
     if (!b || b.dataset.busy) return;
     const it = queue[qIndex];
@@ -1600,6 +1648,9 @@
     btn.title = "Open Offline Songs";
     btn.setAttribute("aria-label", "Saved. Open Offline Songs");
   }
+  // the box shown when a list is empty
+  const emptyBox = ([title, text]) => `<div class="emptybox"><strong>${title}</strong><span>${text}</span></div>`;
+  const NO_TRACKS = ["No tracks found here yet", "Try searching for another song, artist, or explore Trending."];
   function skeleton() { resultsEl.innerHTML = '<div class="skel"></div>'.repeat(5); }
   const normOnline = (t) => ({ id: t.id, title: t.title, artist: t.user?.name || "Unknown Artist", art: artUrl(t),
     duration: t.duration, url: t.previewUrl || streamUrl(t.id), preview: !!t.previewUrl, track: t });
@@ -1640,7 +1691,7 @@
     const base = opts.append ? viewItems.length : 0;
     if (!opts.append) { resultsEl.innerHTML = ""; if (!opts.paged) pager = null; }
     viewItems = opts.append ? viewItems.concat(items) : items;
-    if (!items.length && !opts.append) { resultsEl.innerHTML = `<p>${emptyMsg}</p>`; return; }
+    if (!items.length && !opts.append) { resultsEl.innerHTML = emptyBox(emptyMsg); return; }
 
     const rowSaves = [];
     items.forEach((it, j) => {
@@ -1667,6 +1718,13 @@
       meta.innerHTML = "<span></span><small></small>";
       meta.children[0].textContent = it.title;
       meta.children[1].textContent = it.artist + (it.preview ? " · 30s preview" : it.duration ? " · " + fmt(it.duration) : "") + (it.offline ? " (Offline)" : "");
+      if (it.preview) {
+        const yt = document.createElement("a");
+        yt.className = "yt-full"; yt.target = "_blank"; yt.rel = "noopener noreferrer";
+        setYtLink(yt, it);
+        yt.onclick = () => audioEl.pause(); // stop the preview so both don't play together
+        meta.appendChild(yt);
+      }
       const thumb = makeThumb(it.art);
       const bars = document.createElement("span");
       bars.className = "nowbars";
@@ -1698,7 +1756,7 @@
         heart.onclick = () => {
           const on = toggleFav(it.track);
           setHeart(on);
-          if (on) { popEl(heart); burst(heart); }
+          if (on) { popEl(heart); floatHeart(heart); }
           if (view === "fav") renderFavorites();
         };
         const saveBtn = document.createElement("button");
@@ -1761,7 +1819,7 @@
           const tr = await offlineTrackWithArt(it);
           const on = toggleFav(tr);
           setHeart(on);
-          if (on) { popEl(heart); burst(heart); }
+          if (on) { popEl(heart); floatHeart(heart); }
         };
         const addBtn = document.createElement("button");
         addBtn.className = "secondary heart";
@@ -1806,7 +1864,7 @@
     }
     if (seq !== viewSeq) return;
     renderList(saved.map((r) => ({ id: r.id, title: r.title, artist: r.artist, offline: true, rec: r, art: offlineArt(r) })),
-      "No tracks saved offline yet.");
+      ["No offline songs yet", "Tap Save Offline on any song to listen without internet."]);
   }
 
   function renderFavorites() {
@@ -1814,7 +1872,7 @@
     view = "fav";
     setChips(null);
     listTitleEl.textContent = "Favorites";
-    renderList(getFavs().map(normOnline), "No favorites yet. Tap the heart on any song.");
+    renderList(getFavs().map(normOnline), ["No favorites yet", "Tap the heart on any song to add it to your favorites."]);
   }
 
   // ---------- Paging: keeps loading more songs as you scroll ----------
@@ -1975,7 +2033,7 @@
     } catch (e) {
       if (p !== pager) return;
       p.failed = true;
-      if (first) resultsEl.innerHTML = "<p>Could not load songs. Check your connection and try again.</p>";
+      if (first) resultsEl.innerHTML = emptyBox(["Could not load songs", "Check your connection and try again."]);
       else toast("Could not load more songs.");
     } finally {
       p.loading = false;
@@ -2032,16 +2090,16 @@
         seen.add(t.id); seen.add(k); mixed.push(t);
       });
       if (!mixed.length) throw new Error("none");
-      renderList(fullFirst(mixed).map(normOnline), "No tracks found.");
+      renderList(fullFirst(mixed).map(normOnline), NO_TRACKS);
     } catch (e) {
       if (seq !== viewSeq) return;
       try {
         const data = await api("/tracks/trending?limit=20");
         if (seq !== viewSeq) return;
-        renderList(data.filter(playable).slice(0, 20).map(normOnline), "No tracks found.");
+        renderList(data.filter(playable).slice(0, 20).map(normOnline), NO_TRACKS);
       } catch (e2) {
         if (seq !== viewSeq) return;
-        resultsEl.innerHTML = "<p>Could not load tracks. Check your connection and try again.</p>";
+        resultsEl.innerHTML = emptyBox(["Could not load tracks", "Check your connection and try again."]);
       }
     }
   }
@@ -2050,7 +2108,7 @@
   const ARTISTS = ["Sidhu Moose Wala", "Karan Aujla", "Shubh", "Talha Anjum", "Diljit Dosanjh", "AP Dhillon", "Arijit Singh",
     "Atif Aslam", "Ali Sethi", "Talha Yunus", "Nusrat Fateh Ali Khan",
     "Cheema Y", "Gur Sidhu", "Jassa Dhillon", "Jass Manak",
-    "Guru Randhawa", "Gurnam Bhullar", "Mankirt Aulakh", "Yo Yo Honey Singh", "Parmish Verma", "Bilal Saeed", "Badshah", "Ammy Virk", "Harrdy Sandhu", "Jassie Gill"];
+    "Guru Randhawa", "Gurnam Bhullar", "Mankirt Aulakh", "Yo Yo Honey Singh", "Parmish Verma", "Bilal Saeed", "Badshah", "Ammy Virk"];
   // Exact photo file for each artist (one request per artist, no guessing).
   // Put the images in the "Artist pics" folder and edit the file names below to match yours (jpg, png, webp...).
   const ARTIST_PHOTOS = {
@@ -2076,13 +2134,11 @@
     "Parmish Verma": "Artist pics/parmish-verma.jpg",
     "Bilal Saeed": "Artist pics/bilal-saeed.jpg",
     "Badshah": "Artist pics/badshah.jpg",
-    "Ammy Virk": "Artist pics/ammy-virk.jpg",
-    "Harrdy Sandhu": "Artist pics/hardy-sandhu.jpg",
-    "Jassie Gill": "Artist pics/jassie-gill.jpg"
+    "Ammy Virk": "Artist pics/ammy-virk.jpg"
   };
   // Optional photo for a music type card: put a file in a "Genre pics" folder and write its path here, e.g. "Lofi": "Genre pics/lofi.jpg"
   const GENRE_PHOTOS = {
-    "Punjabi": "", "Hip Hop": "", "Lofi": "", "Pop": "", "Rock": "", "Bollywood": "", "Sufi": "", "EDM": "", "Chill": "", "Remix": "", "R&B": ""
+    "Punjabi": "", "Hip Hop": "", "Lofi": "", "Pop": "", "Rock": "", "Bollywood": "", "Sufi": "", "Chill": "", "Remix": "", "R&B": ""
   };
   // line icons (24x24) drawn for each music type
   const GENRE_ICONS = {
@@ -2093,7 +2149,6 @@
     "Rock": '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
     "Bollywood": '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 9l3-5h4L7 9M10 9l3-5h4l-3 5M17 9l3-5"/>',
     "Sufi": '<path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z"/><path d="M16 4v3M14.5 5.5h3"/>',
-    "EDM": '<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/>',
     "Chill": '<path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
     "Remix": '<path d="M3 7h4c4 0 6 10 10 10h4M3 17h4c1.6 0 2.8-1.3 3.8-3M14 10c1-1.7 2.2-3 3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>',
     "R&B": '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-2.7A4.5 4.5 0 0120 9c0 6-8 11-8 11z"/>'
@@ -2116,7 +2171,7 @@
       return a;
     });
   }
-  const GENRES = ["Punjabi", "Hip Hop", "Lofi", "Pop", "Rock", "Bollywood", "Sufi", "EDM", "Chill", "Remix", "R&B"];
+  const GENRES = ["Punjabi", "Hip Hop", "Lofi", "Pop", "Rock", "Bollywood", "Sufi", "Chill", "Remix", "R&B"];
   function buildTiles(boxId, names, withAvatar) {
     names.forEach((name, i) => {
       const hue = (i * 47 + (withAvatar ? 330 : 190)) % 360;
@@ -2181,12 +2236,32 @@
   buildTiles("artist-tiles", ARTISTS, true);
   buildTiles("genre-tiles", GENRES, false);
 
+  // ---------- Scroll animation: cards and headings slide and zoom in each time they come into view ----------
+  if ("IntersectionObserver" in window && Element.prototype.animate) {
+    const seen = new WeakSet();
+    const reveal = new IntersectionObserver((entries) => {
+      let n = 0;
+      entries.forEach((e) => {
+        if (!e.isIntersecting) { if (!e.intersectionRatio) seen.delete(e.target); return; }
+        if (seen.has(e.target)) return;
+        seen.add(e.target);
+        if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        // "translate" and "scale" leave the hover effects (which use "transform") working
+        e.target.animate([{ opacity: 0, translate: "0 36px", scale: "0.9" }, { opacity: 1, translate: "0 0", scale: "1" }],
+          { duration: 600, delay: Math.min(n++, 8) * 70, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" });
+      });
+    }, { threshold: [0, 0.12] });
+    document.querySelectorAll("button.tile, #artist-tiles, #genre-tiles, h3, .site-footer").forEach((el) => {
+      if (el.id !== "artist-tiles" && el.id !== "genre-tiles" && el.id !== "install-title") reveal.observe(el);
+    });
+  }
+
   // ---------- Search: songs, albums, artists, playlists ----------
   const chipsEl = $("chips");
   function setChips(nodes) { chipsEl.innerHTML = ""; chipsEl.hidden = !nodes; (nodes || []).forEach((n) => chipsEl.appendChild(n)); }
   function chip(label, on, fn, isToggle) {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "secondary small" + (on ? " active" : ""); b.textContent = label; b.onclick = fn;
+    b.type = "button"; b.className = "secondary small" + (on ? " active" : "") + (/playlist|play all/i.test(label) ? " plbtn" : ""); b.textContent = label; b.onclick = fn;
     if (isToggle) b.setAttribute("aria-pressed", String(!!on));
     return b;
   }
@@ -2204,7 +2279,7 @@
 
   function renderCards(cards, emptyMsg) {
     resultsEl.innerHTML = "";
-    if (!cards.length) { resultsEl.innerHTML = `<p>${emptyMsg}</p>`; return; }
+    if (!cards.length) { resultsEl.innerHTML = emptyBox(emptyMsg); return; }
     const grid = document.createElement("div");
     grid.className = "grid";
     cards.forEach((c, i) => {
@@ -2273,10 +2348,10 @@
     setNote(tab === "songs" && d.songsNote ? d.songsNote : TAB_NOTES[tab]);
     const coll = (p) => ({ title: p.playlist_name, sub: (p.user?.name || "") + (p.track_count ? ` · ${p.track_count} songs` : ""),
       img: img480(p.artwork), open: () => openRemote(p.playlist_name, `/playlists/${p.id}/tracks`, p.id) });
-    if (tab === "songs") startPaged(d.songsPath || `/tracks/search?query=${encodeURIComponent(d.q)}`, "No songs found.", d.extraPaths, d.restPaths, d.keep);
+    if (tab === "songs") startPaged(d.songsPath || `/tracks/search?query=${encodeURIComponent(d.q)}`, NO_TRACKS, d.extraPaths, d.restPaths, d.keep);
     else if (tab === "albums" ? !d.albumsReady : !d.ready) resultsEl.innerHTML = "<p>Loading...</p>";
-    else if (tab === "albums") renderCards(d.albums.map(coll), "No albums found.");
-    else renderCards(d.playlists.map(coll), "No playlists found.");
+    else if (tab === "albums") renderCards(d.albums.map(coll), ["No albums found here yet", "Try searching for another artist, or explore Trending."]);
+    else renderCards(d.playlists.map(coll), ["No playlists found here yet", "Try searching for another song or artist, or explore Trending."]);
   }
 
   // called when more search data arrives: refresh the buttons, and the open tab if it is not Songs
@@ -2303,7 +2378,7 @@
     listTitleEl.textContent = title;
     setChips([chip("\u2190 Back to results", false, () => goBack(() => (searchData ? showSearchTab(searchData.tab) : loadTrending()))),
               chip("Play all", false, playAll)]);
-    const ready = startPaged(path, "No songs here yet.");
+    const ready = startPaged(path, NO_TRACKS);
     const p = pager;
     // if an album/playlist turns out to be empty, hide it from the results from now on
     if (listId) ready.then(() => {
@@ -2539,7 +2614,7 @@
     })]);
     renderCards(getPls().map((p) => ({ title: p.name, sub: `${p.tracks.length} songs`,
       img: p.tracks[0] ? img480(p.tracks[0].artwork) : null, open: () => openLocalPlaylist(p.name) })),
-      "No playlists yet. Tap + New playlist.");
+      ["No Custom Playlists Yet", 'Click "+ New Playlist" or tap "+" on any song card to build your collection.']);
   }
 
   function openLocalPlaylist(n) {
@@ -2553,7 +2628,7 @@
       chip("Delete playlist", false, async () => {
         if (await askConfirm(`Delete "${n}"?`, "Delete")) { setPls(getPls().filter((p) => p.name !== n)); renderMyPlaylists(); }
       })]);
-    renderList(pl.tracks.map(normOnline), "This playlist is empty. Use + on any song to add it.",
+    renderList(pl.tracks.map(normOnline), ["This playlist is empty", 'Tap "+" on any song card to add it here.'],
       { remove: (it) => {
         const all = getPls();            // always re-read, so other edits are never lost
         const p = all.find((x) => x.name === n);
@@ -2591,7 +2666,7 @@
       const b = document.createElement("button"); b.type = "button"; b.className = "secondary"; b.textContent = `${p.name} (${p.tracks.length})`;
       b.onclick = () => add(p.name); box.appendChild(b);
     });
-    const nb = document.createElement("button"); nb.type = "button"; nb.textContent = "+ New playlist";
+    const nb = document.createElement("button"); nb.type = "button"; nb.className = "plbtn"; nb.textContent = "+ New playlist";
     nb.onclick = async () => { const n = await askName(); if (n) add(n); };
     box.appendChild(nb);
     const cb = document.createElement("button"); cb.type = "button"; cb.className = "secondary"; cb.textContent = "Cancel";
@@ -2873,18 +2948,17 @@
     if (changed) { try { popEl(el, "bump"); } catch (e) {} }
   }
   // little dots fly out of the heart when a song is favorited
-  function burst(el) {
+  function floatHeart(el) {
     if (!el || reducedMotion()) return;
-    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    for (let i = 0; i < 8; i++) {
-      const dot = document.createElement("span");
-      const a = (Math.PI * 2 * i) / 8 + Math.random() * 0.5, d = 22 + Math.random() * 16;
-      dot.className = "burst";
-      dot.setAttribute("aria-hidden", "true");
-      dot.style.cssText = `left:${cx - 3.5}px;top:${cy - 3.5}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;` + (i % 2 ? "background:var(--amber)" : "");
-      document.body.appendChild(dot);
-      setTimeout(() => dot.remove(), 750);
-    }
+    const r = el.getBoundingClientRect();
+    const h = document.createElement("span");
+    h.className = "floatheart";
+    h.setAttribute("aria-hidden", "true");
+    h.textContent = "\u2665";
+    h.style.left = r.left + r.width / 2 + "px";
+    h.style.top = r.top + "px";
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 850);
   }
   // artist / music type cards tilt towards the mouse
   ["artist-tiles", "genre-tiles"].forEach((id) => {
