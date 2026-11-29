@@ -1867,9 +1867,14 @@
     }
     // Looking for full versions on Audius can take very long on a phone, so previews are shown after at most 5 seconds;
     // full versions found later still replace previews on the pages that are loaded afterwards.
-    await Promise.race([withFullVersions(out, term).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
-    return out;
+    const token = { stop: false };
+    await Promise.race([withFullVersions(out, term, token).catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
+    token.stop = true;                                         // no more swaps after this point, so the order below stays stable
+    return fullFirst(out);
   }
+
+  // full songs always come before 30-second previews (order inside each group stays the same)
+  const fullFirst = (arr) => arr.filter((t) => !t.previewUrl).concat(arr.filter((t) => t.previewUrl));
 
   // The person typed a song name (maybe with the singer): find that song on Apple, then add the other songs of its singer.
   async function itunesByTitle(q) {
@@ -1885,18 +1890,18 @@
         more.forEach((t) => { if (!have.has(t.id)) { have.add(t.id); out.push(t); } });
       } catch (e) {}
     }
-    return out;
+    return fullFirst(out);
   }
 
   // For every Apple song title, look for a FULL version on Audius (any uploader) and use it instead of the 30s preview.
   // A match needs all words of the song title AND the artist's name in the Audius track, so wrong songs are not mixed in.
-  async function withFullVersions(list, term) {
+  async function withFullVersions(list, term, token) {
     const qw = nameWords(term);
     const hasArtist = (t) => { const w = nameWords((t.title || "") + " " + (t.user?.name || "") + " " + (t.tags || "")); return qw.every((x) => w.includes(x)); };
     const work = list.slice(0, 100);
     let next = 0;
     const worker = async () => {
-      while (next < work.length) {
+      while (next < work.length && !(token && token.stop)) {
         const i = next++;
         const clean = work[i].title.replace(/\(.*?\)|\[.*?\]/g, " ").trim();
         const tw = nameWords(clean);
@@ -1904,7 +1909,7 @@
         try {
           const res = await api(`/tracks/search?query=${encodeURIComponent(clean + " " + term)}&limit=8`);
           const hit = res.find((t) => playable(t) && hasArtist(t) && tw.every((x) => nameWords(t.title).includes(x)));
-          if (hit) list[i] = hit;
+          if (hit && !(token && token.stop)) list[i] = hit;
         } catch (e) {}
       }
     };
@@ -2018,7 +2023,7 @@
         seen.add(t.id); seen.add(k); mixed.push(t);
       });
       if (!mixed.length) throw new Error("none");
-      renderList(mixed.map(normOnline), "No tracks found.");
+      renderList(fullFirst(mixed).map(normOnline), "No tracks found.");
     } catch (e) {
       if (seq !== viewSeq) return;
       try {
