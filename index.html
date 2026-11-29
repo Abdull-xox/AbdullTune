@@ -667,6 +667,33 @@
   .recent,.chips{-webkit-overflow-scrolling:touch}
   @media(max-width:600px){.track .left{flex:1 1 100%}}
   @media(min-width:2200px){.player-bar{max-width:1000px}}
+
+  /* ---------- All-device polish (same look, same layout) ---------- */
+  :root{color-scheme:dark}
+  html{scroll-padding-bottom:calc(var(--bar-h,188px) + 24px)}
+  /* very narrow header (small phones, big text sizes): the Offline badge / Install button wrap instead of overflowing */
+  .site-header{flex-wrap:wrap}
+  .brand{min-width:0}
+  /* no accidental text selection / callout menus when tapping and holding controls */
+  button,.tile,.navcard,.gcard,.rcard,.track{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .meta,.info .title,.info .artist{-webkit-user-select:text;user-select:text}
+  /* phone keyboard open: the floating player bar steps aside so it does not sit on top of the keyboard */
+  body.kbd-open .player-bar,body.kbd-open .eq-panel{visibility:hidden;pointer-events:none}
+  /* people who zoom the page or use big system fonts: nothing is cut off */
+  .navcard small,.note,.info .label{overflow-wrap:anywhere}
+  .toast{width:max-content}
+  /* wide landscape tablets and laptops with short screens */
+  @media(max-height:700px) and (min-width:900px){
+    .stage{padding:18px}
+    .disc-wrap{width:min(200px,34vh)}
+  }
+  /* foldables / split screens */
+  @media(max-width:280px){
+    body{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+    .navcards{grid-template-columns:1fr}
+    .tiles{grid-template-columns:1fr 1fr}
+    .actions button{padding:10px 8px;font-size:13px}
+  }
 </style>
 </head>
 <body>
@@ -1127,6 +1154,7 @@
       const img = document.createElement("img");
       img.alt = "";
       img.loading = "lazy";
+      img.decoding = "async";
       img.onerror = () => img.remove();
       img.src = src;
       t.appendChild(img);
@@ -2890,6 +2918,14 @@
     new MutationObserver(syncPlay).observe(pb, opts);
     new MutationObserver(syncDl).observe(db, opts);
     syncPlay(); syncDl();
+  })();
+
+  // ---------- Phone keyboard: the floating player bar hides while you type ----------
+  (function () {
+    const coarse = () => window.matchMedia && matchMedia("(pointer: coarse)").matches;
+    const isField = (el) => !!el && el.tagName === "INPUT" && !/^(range|checkbox|radio|button|submit)$/.test(el.type);
+    document.addEventListener("focusin", (e) => { if (coarse() && isField(e.target)) document.body.classList.add("kbd-open"); });
+    document.addEventListener("focusout", () => setTimeout(() => { if (!isField(document.activeElement)) document.body.classList.remove("kbd-open"); }, 60));
   })();
 
   // ---------- Online / offline awareness + service worker ----------
