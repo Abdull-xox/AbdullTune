@@ -1,1 +1,8 @@
-
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.web.abdulltune.twa",
+        "sha256_cert_fingerprints": ["6E:7F:35:15:E7:09:DB:82:1B:8D:F3:FD:53:57:1B:B2:CE:2E:AF:FE:8C:E0:A8:BB:39:48:9E:0E:5A:33:1B:B7"]
+      }
+    }]
