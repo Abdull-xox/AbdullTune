@@ -130,6 +130,9 @@
   .fname{font-size:26px;font-weight:800;letter-spacing:-.6px;color:var(--text);line-height:1}
   .fname span{background:linear-gradient(135deg,var(--pink),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
   .byline{font-size:14px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);white-space:nowrap;transition:color .25s,letter-spacing .3s}
+  .emptybox .retry{margin:12px auto 0}
+  .artists-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .artists-head span{color:var(--muted);font-size:13px;white-space:nowrap}
   .foot-note{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 16px;font-size:12px;opacity:.85}
   @media(hover:hover){
     .foot-main:hover .flogo{transform:rotate(-8deg) scale(1.08);box-shadow:0 10px 26px #ff4d8d33,inset 0 0 0 1px var(--pink)}
@@ -846,7 +849,7 @@
     <button class="navcard" id="trending-btn" type="button"><span class="ni" aria-hidden="true">&#8599;</span><span>Trending</span><small>Top Punjabi songs</small></button>
     <button class="navcard" id="fav-tab-btn" type="button"><span class="ni" aria-hidden="true">&#9829;</span><span>Favorites</span><small><span id="fav-count">0</span> songs</small></button>
     <button class="navcard" id="pl-tab-btn" type="button"><span class="ni" aria-hidden="true">&#9835;</span><span>Playlists</span><small><span id="pl-count">0</span> playlists</small></button>
-    <button class="navcard" id="offline-tab-btn" type="button"><span class="ni" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Offline Songs</span><small><span id="offline-count">0</span> songs</small></button>
+    <button class="navcard" id="offline-tab-btn" type="button"><span class="ni" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Offline</span><small><span id="offline-count">0</span> saved songs</small></button>
   </nav>
 
   <h3 id="list-title" aria-live="polite">Trending Tracks</h3>
@@ -855,8 +858,7 @@
   <div id="results"></div>
 
   <section id="browse">
-    <h3>Artists</h3>
-    <p class="note">Tap an artist to see their songs: full songs from Audius, then 30-second previews of the rest from Apple Music.</p>
+    <div class="artists-head"><h3>Artists</h3><span>Explore creators</span></div>
     <div class="tiles" id="artist-tiles"></div>
     <h3>Music types</h3>
     <div class="tiles" id="genre-tiles"></div>
@@ -1260,7 +1262,7 @@
   const EQ_KEY = "abdulltune_eq";
   const BANDS = [60, 230, 910, 3600, 14000];
   const BAND_LABELS = ["60", "230", "910", "3.6k", "14k"];
-  const PRESETS = { Flat: [0,0,0,0,0], Bass: [7,4,0,-1,-1], Vocal: [-2,0,4,3,-1], Treble: [-2,-1,0,4,7], Rock: [5,3,-1,3,5] };
+  const PRESETS = { Flat: [0,0,0,0,0], Bass: [7,4,0,-1,-1], Vocal: [-2,0,4,3,-1], Treble: [-2,-1,0,4,7], Rock: [5,3,-1,3,5], Electronic: [5,3,-1,2,4] };
   let eqVals = (() => {
     try {
       const v = JSON.parse(localStorage.getItem(EQ_KEY));
@@ -1650,6 +1652,13 @@
   }
   // the box shown when a list is empty
   const emptyBox = ([title, text]) => `<div class="emptybox"><strong>${title}</strong><span>${text}</span></div>`;
+  // a failed load: the same box with a Retry button under the message
+  function showLoadError(title, retry) {
+    resultsEl.innerHTML = emptyBox([title, "Check your connection and try again."]);
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "secondary retry"; b.textContent = "Retry"; b.onclick = retry;
+    resultsEl.firstElementChild.appendChild(b);
+  }
   const NO_TRACKS = ["No tracks found here yet", "Try searching for another song, artist, or explore Trending."];
   function skeleton() { resultsEl.innerHTML = '<div class="skel"></div>'.repeat(5); }
   const normOnline = (t) => ({ id: t.id, title: t.title, artist: t.user?.name || "Unknown Artist", art: artUrl(t),
@@ -2033,7 +2042,10 @@
     } catch (e) {
       if (p !== pager) return;
       p.failed = true;
-      if (first) resultsEl.innerHTML = emptyBox(["Could not load songs", "Check your connection and try again."]);
+      if (first) showLoadError("Could not load songs", () => {
+        if (p !== pager || p.loading) return;
+        p.failed = false; skeleton(); p.ready = loadMore(true);
+      });
       else toast("Could not load more songs.");
     } finally {
       p.loading = false;
@@ -2091,15 +2103,17 @@
       });
       if (!mixed.length) throw new Error("none");
       renderList(fullFirst(mixed).map(normOnline), NO_TRACKS);
+      setChips([chip("Play all", false, playAll)]);
     } catch (e) {
       if (seq !== viewSeq) return;
       try {
         const data = await api("/tracks/trending?limit=20");
         if (seq !== viewSeq) return;
         renderList(data.filter(playable).slice(0, 20).map(normOnline), NO_TRACKS);
+        if (viewItems.length) setChips([chip("Play all", false, playAll)]);
       } catch (e2) {
         if (seq !== viewSeq) return;
-        resultsEl.innerHTML = emptyBox(["Could not load tracks", "Check your connection and try again."]);
+        showLoadError("Could not load tracks", loadTrending);
       }
     }
   }
