@@ -131,6 +131,9 @@
   .fname span{background:linear-gradient(135deg,var(--pink),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
   .byline{font-size:14px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);white-space:nowrap;transition:color .25s,letter-spacing .3s}
   .emptybox .retry{margin:12px auto 0}
+  .list-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:28px 0 14px}
+  .list-head h3{margin:0;min-width:0;overflow-wrap:anywhere}
+  .list-head .chips{margin:0;flex:none}
   .artists-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
   .artists-head span{color:var(--muted);font-size:13px;white-space:nowrap}
   .foot-note{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 16px;font-size:12px;opacity:.85}
@@ -852,7 +855,7 @@
     <button class="navcard" id="offline-tab-btn" type="button"><span class="ni" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Offline</span><small><span id="offline-count">0</span> saved songs</small></button>
   </nav>
 
-  <h3 id="list-title" aria-live="polite">Trending Tracks</h3>
+  <div class="list-head"><h3 id="list-title" aria-live="polite">Trending Tracks</h3><div class="chips" id="head-actions" hidden></div></div>
   <div class="chips" id="chips" hidden></div>
   <p class="note" id="tab-note" hidden></p>
   <div id="results"></div>
@@ -2272,7 +2275,13 @@
 
   // ---------- Search: songs, albums, artists, playlists ----------
   const chipsEl = $("chips");
-  function setChips(nodes) { chipsEl.innerHTML = ""; chipsEl.hidden = !nodes; (nodes || []).forEach((n) => chipsEl.appendChild(n)); }
+  // "Play all" sits on the right of the list heading; every other button stays in the row under it
+  function setChips(nodes) {
+    const headEl = $("head-actions");
+    chipsEl.innerHTML = ""; headEl.innerHTML = "";
+    (nodes || []).forEach((n) => (n.textContent === "Play all" ? headEl : chipsEl).appendChild(n));
+    chipsEl.hidden = !chipsEl.childElementCount; headEl.hidden = !headEl.childElementCount;
+  }
   function chip(label, on, fn, isToggle) {
     const b = document.createElement("button");
     b.type = "button"; b.className = "secondary small" + (on ? " active" : "") + (/playlist|play all/i.test(label) ? " plbtn" : ""); b.textContent = label; b.onclick = fn;
