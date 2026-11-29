@@ -1,0 +1,2725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+<meta name="color-scheme" content="dark" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Abdulltune" />
+<title>Abdulltune</title>
+<meta name="description" content="Abdulltune: stream songs, build playlists and save tracks for offline listening." />
+<meta name="theme-color" content="#0d0a12" />
+<link rel="icon" href="favicon/favicon.ico" sizes="48x48" />
+<link rel="icon" type="image/svg+xml" href="favicon/favicon.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon/favicon-32x32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="favicon/favicon-16x16.png" />
+<link rel="apple-touch-icon" href="favicon/apple-touch-icon.png" />
+<link rel="manifest" href="favicon/site.webmanifest" />
+<style>
+  :root{
+    --bg:#0d0a12; --card:#171220; --card2:#1f1830; --text:#f6f1ff; --muted:#a79bc0;
+    --pink:#ff4d8d; --amber:#ffb347; --line:#2c2340;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:var(--bg);color:var(--text);margin:0;padding:24px 20px 210px;
+    min-height:100vh;min-height:100dvh;overflow-x:hidden;
+  }
+  /* animated background glow, tinted by current artwork */
+  .glow{position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(40% 40% at 20% 25%,var(--pink),transparent 70%),
+      radial-gradient(40% 40% at 80% 70%,var(--amber),transparent 70%);
+    opacity:.22;filter:blur(40px);animation:drift 16s ease-in-out infinite alternate;}
+  .glow.art{background-size:cover;background-position:center;opacity:.35;filter:blur(70px) saturate(1.4)}
+  @keyframes drift{to{transform:translate(6%,-5%) rotate(8deg) scale(1.15)}}
+
+  h1{text-align:left;margin:0;font-size:28px;letter-spacing:-.5px;animation:rise .7s both}
+  h3{margin:28px 0 14px;scroll-margin-top:12px}
+  .site-header{display:flex;justify-content:flex-start;align-items:center;gap:12px;padding:6px 0 18px;margin-bottom:18px;border-bottom:1px solid var(--line);animation:rise .7s both}
+  .brand{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;border-radius:12px}
+  .brand:focus-visible{outline:2px solid var(--pink);outline-offset:4px}
+  .logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;color:#1a0f1f;background:#000;animation:pulse-logo 3s ease-in-out infinite}
+  @keyframes pulse-logo{50%{transform:scale(1.08) rotate(-6deg)}}
+  .b{transform-box:fill-box;transform-origin:center;animation:wave 1.1s ease-in-out infinite alternate}
+  .b:nth-child(2){animation-delay:.15s}.b:nth-child(3){animation-delay:.3s}.b:nth-child(4){animation-delay:.45s}.b:nth-child(5){animation-delay:.6s}
+  @keyframes wave{from{transform:scaleY(.45)}to{transform:scaleY(1.1)}}
+  .sec-head{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+  button.small{padding:6px 12px;font-size:12px;border-radius:999px}
+  .recent{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity}
+  .rcard{flex:none;width:130px;cursor:pointer;scroll-snap-align:start;opacity:0;animation:rise .5s forwards;transition:transform .2s;border-radius:14px}
+  .rcard:hover,.gcard:hover{transform:translateY(-5px)}
+  .rcard:focus-visible,.gcard:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
+  .rcard .cover,.gcard .cover{aspect-ratio:1;border-radius:14px;overflow:hidden;position:relative;display:grid;place-items:center;font-size:34px;color:var(--muted);
+    background:linear-gradient(135deg,#3a2a55,#1b1329);box-shadow:0 8px 20px #0006}
+  .rcard .cover img,.gcard .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .4s}
+  .rcard:hover .cover img,.gcard:hover .cover img{transform:scale(1.1)}
+  .rcard .t,.gcard .t{margin-top:8px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rcard .a,.gcard .a{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px 14px}
+  .gcard{cursor:pointer;opacity:0;animation:rise .5s forwards;transition:transform .2s;border-radius:14px;min-width:0}
+  .gcard.round .cover{border-radius:50%}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+  .chips button.active{color:var(--pink);border-color:var(--pink)}
+  .track{cursor:pointer}
+  .track:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+  .i{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;display:inline-block}
+  /* save progress: a ring that fills up with the percent next to it */
+  .sv{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .sv .pct{font-variant-numeric:tabular-nums;min-width:2.5em;text-align:left}
+  .pring{width:1.3em;height:1.3em;flex:none}
+  .pring circle{fill:none;stroke-width:3;stroke-linecap:round}
+  .pring .rt{stroke:currentColor;opacity:.25}
+  .pring .rg{stroke:var(--amber);stroke-dasharray:56.55;stroke-dashoffset:56.55;transform-box:fill-box;transform-origin:center;transform:rotate(-90deg);transition:stroke-dashoffset .2s}
+  .pring.spin{animation:ringspin 1s linear infinite}
+  .pring.spin .rg{stroke-dashoffset:40}
+  @keyframes ringspin{to{transform:rotate(360deg)}}
+  button[data-busy]:disabled{opacity:1!important}
+  .ic.wide:disabled{opacity:.55;cursor:default;transform:none;box-shadow:none}
+  .ic.on{border-color:var(--pink);color:var(--pink)}
+  .ic.wide{width:auto;border-radius:21px;padding:0 12px;font-size:14px;white-space:nowrap}
+  .speed{display:flex;gap:6px;justify-content:center;margin-top:12px;align-items:center;font-size:12px;color:var(--muted)}
+  .speed button{padding:6px 12px;font-size:12px;border-radius:999px}
+  .speed button.active{color:var(--pink);border-color:var(--pink)}
+  .sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:20}
+  .sheet.open{display:flex}
+  .sheet .box{background:var(--card);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:18px;max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:8px;animation:rise .3s both}
+  .track button[data-saved]{color:var(--pink);border-color:var(--pink)}
+  .more{display:flex;justify-content:center;padding:14px 0 4px;color:var(--muted);font-size:13px}
+  .navcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:0 0 4px}
+  .navcard{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:16px;border-radius:18px;
+    background:linear-gradient(135deg,var(--card),var(--card2));color:var(--text);border:1px solid var(--line);font-size:15px;font-weight:700;
+    opacity:0;animation:rise .5s forwards}
+  .navcard:nth-child(2){animation-delay:.08s}.navcard:nth-child(3){animation-delay:.16s}.navcard:nth-child(4){animation-delay:.24s}
+  .navcard small{color:var(--muted);font-weight:400;font-size:12px}
+  .navcard .ni{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--pink),var(--amber));color:#1a0f1f;font-size:18px;margin-bottom:4px}
+  .navcard .ni .i{width:1em;height:1em;vertical-align:0}
+  .navcard.active{border-color:var(--pink);box-shadow:0 0 0 3px #ff4d8d33}
+  .note{color:var(--muted);font-size:13px;margin:-6px 0 14px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:18px}
+  button.tile{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:12px;text-align:left;min-height:104px;
+    padding:14px;border-radius:16px;color:#fff;font-size:14px;font-weight:700;border:none;opacity:0;animation:rise .5s forwards}
+  button.tile{position:relative;overflow:hidden;min-height:200px;border-radius:20px;font-size:17px}
+  button.tile>span{position:relative;z-index:1}
+  button.tile>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .4s}
+  button.tile:hover>img{transform:scale(1.08)}
+  button.tile.hasimg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,#000d)}
+  button.tile.hasimg .av,button.tile.hasimg .gi,button.tile.hasimg .bgi{display:none}
+  /* music type cards: icon badge + big faint icon in the corner */
+  button.tile .gi{width:58px;height:58px;border-radius:17px;display:grid;place-items:center;background:#ffffff2e;box-shadow:inset 0 0 0 1px #ffffff33}
+  button.tile .gi svg{width:32px;height:32px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  button.tile .bgi{position:absolute;right:-16px;bottom:-20px;width:128px;height:128px;opacity:.15;transform:rotate(-12deg);transition:transform .4s,opacity .4s;pointer-events:none}
+  button.tile .bgi svg{width:100%;height:100%;stroke:#fff;fill:none;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
+  button.tile:hover .bgi{transform:rotate(0) scale(1.12);opacity:.26}
+  button.tile:hover .gi svg{animation:wig .6s ease}
+  @keyframes wig{25%{transform:rotate(-14deg) scale(1.12)}60%{transform:rotate(10deg) scale(1.12)}}
+  button.tile .av{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#ffffff2e;font-size:22px;letter-spacing:.5px}
+  /* footer: logo tile + wordmark on the left, "BY ABDULL" on the right (stacked and centered on phones) */
+  .site-footer{margin-top:40px;padding:0 0 8px;color:var(--muted);font-size:13px;animation:rise .8s .4s both}
+  .foot-main{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:22px 0 16px;border-top:1px solid var(--line)}
+  .foot-brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .flogo{width:46px;height:46px;border-radius:14px;flex:none;display:grid;place-items:center;background:#000;
+    box-shadow:0 8px 22px #0007;transition:transform .35s cubic-bezier(.3,1.6,.5,1),box-shadow .3s}
+  .flogo svg{width:26px;height:26px}
+  .fname{font-size:26px;font-weight:800;letter-spacing:-.6px;color:var(--text);line-height:1}
+  .fname span{background:linear-gradient(135deg,var(--pink),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+  .byline{font-size:14px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);white-space:nowrap;transition:color .25s,letter-spacing .3s}
+  .foot-note{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 16px;font-size:12px;opacity:.85}
+  @media(hover:hover){
+    .foot-main:hover .flogo{transform:rotate(-8deg) scale(1.08);box-shadow:0 10px 26px #ff4d8d33,inset 0 0 0 1px var(--pink)}
+    .foot-main:hover .byline{color:var(--text);letter-spacing:1.8px}
+  }
+  @media(max-width:600px){
+    .foot-main{flex-direction:column;gap:12px;padding:20px 0 14px}
+    .fname{font-size:24px}
+    .foot-note{flex-direction:column;text-align:center;justify-content:center;gap:4px}
+  }
+  /* logo used wherever a song has no picture */
+  .ph svg{width:96px;height:96px;opacity:.55}
+  .thumb svg,.cover svg{width:52%;height:52%;opacity:.55}
+  .mini{display:grid;place-items:center;color:var(--muted)}
+  .mini svg{width:26px;height:26px;opacity:.7}
+  .mini img:not([hidden]) + svg{display:none}
+  /* (no transform in the last step, so hover/press lifts still work after the entrance animation has finished) */
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1}}
+
+  /* toast messages (replaces alert) */
+  .toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-20px);z-index:40;max-width:min(92vw,420px);
+    background:var(--card2);color:var(--text);border:1px solid var(--pink);border-radius:12px;padding:10px 16px;font-size:14px;
+    box-shadow:0 10px 30px #000a;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- Now playing / picture section ---------- */
+  .stage{display:flex;flex-direction:row;justify-content:flex-start;text-align:left;gap:28px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,var(--card),var(--card2));
+    border:1px solid var(--line);border-radius:22px;padding:24px;margin-bottom:22px;animation:rise .8s .15s both}
+  .disc-wrap{position:relative;width:min(260px,70vw);aspect-ratio:1;flex:none}
+  .disc{position:absolute;inset:0;border-radius:50%;overflow:hidden;
+    background:conic-gradient(from 0deg,#2a2040,#120d1c,#2a2040,#120d1c,#2a2040);
+    box-shadow:0 20px 50px #000a, 0 0 0 6px #0006;animation:spin 14s linear infinite;animation-play-state:paused}
+  .playing .disc{animation-play-state:running}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .disc img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .6s}
+  .disc img.show{opacity:1}
+  .disc::after{content:"";position:absolute;inset:38%;border-radius:50%;background:var(--bg);
+    box-shadow:0 0 0 4px #ffffff18}
+  .ph{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;color:var(--muted)}
+  .ring{position:absolute;inset:-10px;border-radius:50%;border:2px solid var(--pink);opacity:0}
+  .playing .ring{animation:pulse 2.2s ease-out infinite}
+  .playing .ring.r2{animation-delay:1.1s}
+  @keyframes pulse{from{transform:scale(.96);opacity:.6}to{transform:scale(1.18);opacity:0}}
+  .info{flex:1;min-width:200px}
+  .info .label{color:var(--muted);font-size:13px}
+  .info .title{font-size:clamp(22px,4vw,34px);font-weight:700;margin:6px 0 4px;letter-spacing:-.5px}
+  .info .artist{color:var(--amber)}
+  .eq{display:flex;justify-content:flex-start;gap:4px;align-items:flex-end;height:34px;margin-top:18px}
+  .eq i{width:6px;height:6px;border-radius:3px;background:linear-gradient(var(--amber),var(--pink));transition:height .3s}
+  .playing .eq i{animation:bar 1s ease-in-out infinite alternate}
+  .eq i:nth-child(2){animation-delay:.15s!important}.eq i:nth-child(3){animation-delay:.3s!important}
+  .eq i:nth-child(4){animation-delay:.45s!important}.eq i:nth-child(5){animation-delay:.2s!important}
+  .eq i:nth-child(6){animation-delay:.35s!important}.eq i:nth-child(7){animation-delay:.05s!important}
+  @keyframes bar{from{height:6px}to{height:34px}}
+
+  /* ---------- Controls ---------- */
+  .row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  input,button{padding:11px 16px;border-radius:10px;border:1px solid var(--line);font-size:14px;font-family:inherit}
+  input{flex:1;min-width:200px;background:var(--card);color:var(--text);transition:border-color .2s,box-shadow .2s}
+  input:focus{outline:none;border-color:var(--pink);box-shadow:0 0 0 3px #ff4d8d33}
+  button{background:linear-gradient(135deg,var(--pink),var(--amber));color:#1a0f1f;font-weight:700;border:none;cursor:pointer;
+    position:relative;overflow:hidden;
+    transition:transform .15s,box-shadow .2s,filter .2s,background .25s,color .25s,border-color .25s}
+  button:hover{transform:translateY(-2px);box-shadow:0 8px 20px #ff4d8d44}
+  button:active{transform:scale(.95)}
+  button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  button:disabled{opacity:.6;cursor:default;transform:none;box-shadow:none}
+  button.secondary{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+  button.secondary:hover{box-shadow:0 8px 20px #0006;border-color:var(--pink)}
+  button.active{border-color:var(--pink)}
+
+  /* ---------- Animated search bar ---------- */
+  .searchbox{position:relative;flex:1;min-width:200px;border-radius:12px;animation:rise .7s .05s both;transition:box-shadow .3s}
+  .searchbox input{width:100%;min-width:0;padding:12px 44px 12px 44px;border-color:transparent}
+  .searchbox input:focus{border-color:transparent;box-shadow:none}
+  .searchbox input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+  /* flowing gradient border: faint while idle, bright and faster on focus */
+  .searchbox::before{content:"";position:absolute;inset:0;border-radius:12px;padding:2px;pointer-events:none;z-index:2;
+    background:linear-gradient(90deg,var(--pink),var(--amber),var(--pink));background-size:200% 100%;
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+    opacity:.3;animation:flow 5s linear infinite;transition:opacity .3s}
+  .searchbox:focus-within::before{opacity:1;animation-duration:2s}
+  .searchbox:focus-within{box-shadow:0 0 0 4px #ff4d8d1f,0 8px 30px #ff4d8d33}
+  @keyframes flow{to{background-position:-200% 0}}
+  .sicon,.sspin{position:absolute;left:15px;top:50%;width:18px;height:18px;margin-top:-9px;z-index:3;pointer-events:none}
+  .sicon{color:var(--muted);transition:color .25s,transform .25s,opacity .2s}
+  .searchbox:focus-within .sicon{color:var(--pink);transform:scale(1.15) rotate(-8deg)}
+  .sspin{display:none;border-radius:50%;border:2px solid #ffffff30;border-top-color:var(--pink);animation:spin .7s linear infinite}
+  .searchbox.busy .sspin{display:block}
+  .searchbox.busy .sicon{opacity:0}
+  .sclear{position:absolute;right:9px;top:50%;margin-top:-14px;width:28px;height:28px;padding:0;border-radius:50%;z-index:3;
+    background:var(--card2);color:var(--muted);border:none;font-size:22px;line-height:1;padding-bottom:2px;display:grid;place-items:center;animation:pop .2s both}
+  .sclear:hover{transform:none;box-shadow:none;color:var(--text);background:var(--line)}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+  /* shine that sweeps across the Search button on hover */
+  #search-btn{position:relative;overflow:hidden}
+  #search-btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,#ffffff66,transparent);transform:skewX(-20deg);pointer-events:none}
+  #search-btn:hover::after{animation:sheen .7s ease}
+  @keyframes sheen{to{left:130%}}
+
+  /* ---------- Track list ---------- */
+  .track{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);
+    padding:10px 12px;border-radius:14px;margin-bottom:10px;border:1px solid transparent;
+    opacity:0;animation:rise .5s forwards;transition:transform .2s,border-color .2s,background .2s}
+  .track:hover{transform:translateX(6px);background:var(--card2);border-color:var(--line)}
+  .track.current{border-color:var(--pink);background:var(--card2)}
+  .left{display:flex;align-items:center;gap:12px;min-width:0}
+  .thumb{width:54px;height:54px;border-radius:10px;flex:none;overflow:hidden;position:relative;
+    background:linear-gradient(135deg,#3a2a55,#1b1329);display:grid;place-items:center;color:var(--muted);font-size:20px}
+  .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .4s}
+  .track:hover .thumb img{transform:scale(1.12)}
+  .meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .meta small{display:block;color:var(--muted);margin-top:3px}
+  .actions{display:flex;gap:8px;flex:none}
+  .skel{height:74px;border-radius:14px;margin-bottom:10px;
+    background:linear-gradient(90deg,var(--card) 25%,var(--card2) 50%,var(--card) 75%);background-size:200% 100%;animation:shine 1.2s infinite}
+  @keyframes shine{to{background-position:-200% 0}}
+
+  /* ---------- Player bar ---------- */
+  .player-bar{position:fixed;left:12px;right:12px;bottom:12px;background:#1b1329ee;backdrop-filter:blur(14px);
+    border:1px solid var(--line);border-radius:18px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;max-width:760px;margin:0 auto;
+    animation:slideup .8s .3s both;box-shadow:0 10px 40px #000a;z-index:10}
+  @keyframes slideup{from{transform:translateY(120%)}to{transform:none}}
+  .mini{width:46px;height:46px;border-radius:10px;overflow:hidden;flex:none;background:var(--card2)}
+  .mini img{width:100%;height:100%;object-fit:cover;display:block}
+  #now-playing{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  audio{display:none}
+  .ic{background:var(--card2);color:var(--text);border:1px solid var(--line);width:42px;height:42px;padding:0;border-radius:50%;font-size:16px;display:grid;place-items:center;flex:none}
+  .ic.big{width:56px;height:56px;background:linear-gradient(135deg,var(--pink),var(--amber));color:#1a0f1f;border:none;font-size:20px}
+  .ic.on{border-color:var(--pink);color:var(--pink)}
+  .seek{display:flex;align-items:center;gap:10px;width:100%;font-size:12px;color:var(--muted)}
+  .seek input{flex:1;min-width:0;padding:0;border:none;background:none;accent-color:var(--pink);box-shadow:none;height:20px}
+  .ctrl{display:flex;justify-content:center;align-items:center;gap:14px;width:100%}
+  button.heart{padding:9px 12px;font-size:16px;line-height:1}
+  button.heart.on{color:var(--pink);border-color:var(--pink)}
+  .eq-panel{position:fixed;left:12px;right:12px;margin:0 auto;max-width:480px;bottom:calc(var(--bar-h,188px) + 24px + env(safe-area-inset-bottom,0px));z-index:15;background:#1b1329f2;
+    backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 10px 40px #000a;
+    opacity:0;transform:translateY(16px) scale(.97);pointer-events:none;transition:opacity .25s,transform .25s}
+  .eq-panel.open{opacity:1;transform:none;pointer-events:auto}
+  .eq-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .presets{display:flex;gap:6px;flex-wrap:wrap}
+  .presets button{padding:6px 12px;font-size:12px;border-radius:999px}
+  .bands{display:flex;justify-content:space-between;gap:6px}
+  .band{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--muted);flex:1}
+  .band .vw{position:relative;width:28px;height:110px;flex:none}
+  .band input{position:absolute;left:50%;top:50%;width:110px;height:28px;margin:0;transform:translate(-50%,-50%) rotate(-90deg);padding:0;border:none;background:none;accent-color:var(--amber);min-width:0;touch-action:none;-webkit-appearance:auto;appearance:auto}
+  @media(max-width:600px){.player-bar{flex-wrap:wrap}audio{max-width:100%;width:100%}.actions button{padding:9px 11px}
+    .track{flex-wrap:wrap}.left{flex:1 1 100%}.actions{flex-wrap:wrap}}
+  /* ---------- Micro animations ---------- */
+  /* tap ripple (a small circle that grows from the finger / cursor) */
+  .rip{position:absolute;border-radius:50%;background:#ffffff59;transform:scale(0);pointer-events:none;animation:rip .55s ease-out forwards}
+  @keyframes rip{to{transform:scale(1);opacity:0}}
+  /* "pop" for hearts, Saved checks and the + button after they are used */
+  .pop{animation:popin .45s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes popin{0%{transform:scale(.7)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+  button.heart.pop{animation:popin .45s cubic-bezier(.3,1.6,.5,1)}
+  /* play / pause icon swaps with a little bounce, and the big button breathes while music plays */
+  #play-btn.swap{animation:swapin .3s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes swapin{from{transform:scale(.7) rotate(-20deg)}to{transform:none}}
+  body.is-playing #play-btn{animation:breathe 2.4s ease-in-out infinite}
+  body.is-playing #play-btn.swap{animation:swapin .3s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes breathe{50%{box-shadow:0 0 0 7px #ff4d8d26,0 6px 22px #ff4d8d55}}
+  /* the cover disc grows slightly while playing */
+  .disc-wrap{transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+  .playing .disc-wrap{transform:scale(1.04)}
+  /* the song that is playing shows live bars over its picture */
+  .nowbars{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;gap:3px;padding-bottom:11px;background:#0009}
+  .track.current .nowbars{display:flex}
+  .nowbars i{width:4px;height:4px;border-radius:2px;background:linear-gradient(var(--amber),var(--pink))}
+  body.is-playing .track.current .nowbars i{animation:nowbar .8s ease-in-out infinite alternate}
+  .nowbars i:nth-child(2){animation-delay:.2s!important}.nowbars i:nth-child(3){animation-delay:.4s!important}
+  @keyframes nowbar{from{height:4px}to{height:20px}}
+  /* press feedback on song rows and cards */
+  .track:active{transform:translateX(6px) scale(.985)}
+  .rcard:active,.gcard:active{transform:scale(.96)}
+  .navcard{transition:transform .2s,border-color .25s,box-shadow .25s}
+  .navcard:active{transform:scale(.96)}
+  .navcard .ni{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+  .navcard.active .ni{transform:scale(1.08)}
+  /* music type / artist cards: press shrink, and the big corner icon drifts gently */
+  button.tile:active{transform:scale(.96)}
+  button.tile .bgi svg{animation:bgfloat 6s ease-in-out infinite alternate}
+  @keyframes bgfloat{from{transform:translateY(0)}to{transform:translateY(-7px) rotate(4deg)}}
+  @media(hover:hover){
+    .navcard:hover{transform:translateY(-3px)}
+    .navcard:hover .ni{transform:rotate(-10deg) scale(1.12)}
+    button.tile:hover{transform:translateY(-4px)}
+  }
+  /* list title slides in when the section changes */
+  #list-title.swap{animation:titlein .4s cubic-bezier(.2,.8,.3,1)}
+  @keyframes titlein{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+  /* chips and tabs */
+  .chips button{transition:transform .15s,color .25s,border-color .25s,background .25s}
+  .chips button.active{background:#ff4d8d1f}
+  /* bottom sheets fade in */
+  .sheet.open{animation:fadein .25s both}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+  /* equalizer sliders and "Load more" feel springy */
+  .more button{animation:nudge 2.2s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(3px)}}
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .track,.rcard,.gcard,.navcard,button.tile,.searchbox{opacity:1}
+  }
+
+  /* ---------- Mobile friendly ---------- */
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+  body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button,.navcard,.tile,.gcard,.rcard{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  /* keep content clear of phone notches / rounded corners / home bar */
+  body{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+  .player-bar{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .toast{top:calc(16px + env(safe-area-inset-top,0px))}
+  .sheet .box{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+  /* touch screens have no hover: stop buttons and cards getting "stuck" lifted after a tap */
+  @media(hover:none),(pointer:coarse){
+    /* touching a card while scrolling must not make it shrink, grow or wiggle */
+    .track:active,.rcard:active,.gcard:active,.navcard:active,button.tile:active,button:active{transform:none}
+    button.tile:hover,.navcard:hover,.navcard:hover .ni{transform:none}
+    button.tile:hover .bgi{transform:none;opacity:.15}
+    button.tile:hover .gi svg{animation:none}
+    button.tile .bgi svg{animation:none}
+    .rip{display:none}
+    .track:hover,.rcard:hover,.gcard:hover{transform:none}
+    .rcard:hover .cover img,.gcard:hover .cover img,.track:hover .thumb img,button.tile:hover>img{transform:none}
+    button:hover{transform:none;box-shadow:none}
+    button.secondary:hover{box-shadow:none;border-color:var(--line)}
+  }
+  @media(max-width:600px){
+    body{padding-top:14px;padding-bottom:calc(172px + env(safe-area-inset-bottom,0px));
+      padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+    h1{font-size:24px}
+    .site-header{padding-bottom:12px;margin-bottom:12px}
+    .logo{width:36px;height:36px}
+    input{font-size:16px}               /* 16px stops iPhone from zooming in when you tap the box */
+    input,button{padding:12px 14px}
+    .searchbox{min-width:0}
+    #search-btn{padding:12px 16px}
+    /* now playing: picture on top, text under it */
+    .stage{flex-direction:column;text-align:center;gap:16px;padding:18px;border-radius:18px}
+    .disc-wrap{width:min(220px,62vw)}
+    .info{min-width:0;width:100%}
+    .eq{justify-content:center}
+    /* cards */
+    .navcards{grid-template-columns:repeat(2,1fr);gap:10px}
+    .navcard{padding:12px;border-radius:14px;font-size:14px}
+    .navcard .ni{width:34px;height:34px;font-size:16px}
+    .tiles{grid-template-columns:repeat(2,1fr);gap:12px}
+    button.tile{min-height:140px;font-size:15px;border-radius:16px}
+    button.tile .av{width:52px;height:52px;font-size:18px}
+    button.tile .gi{width:48px;height:48px;border-radius:14px}
+    button.tile .gi svg{width:27px;height:27px}
+    button.tile .bgi{width:100px;height:100px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px 10px}
+    .rcard{width:108px}
+    .chips button,.speed button,.presets button{padding:9px 14px;font-size:13px}
+    /* song rows: title on top, big buttons underneath */
+    .track{padding:10px}
+    .thumb{width:48px;height:48px}
+    .actions{width:100%;gap:6px}
+    .actions button{flex:1 1 auto;padding:11px 10px;min-height:44px}
+    .actions button.heart{flex:0 0 46px;padding:11px 0}
+    /* player bar: smaller, with 44px touch targets */
+    .player-bar{left:8px;right:8px;padding:10px 12px;gap:8px 10px;border-radius:16px}
+    .mini{width:40px;height:40px}
+    .ic{width:44px;height:44px}
+    .ic.big{width:54px;height:54px}
+    .ctrl{gap:10px}
+    .seek input{height:28px}
+    .eq-panel{left:8px;right:8px}
+    .band .vw{height:96px}
+    .band input{width:96px}
+    .speed{flex-wrap:wrap}
+    .sheet .box{max-height:70vh}
+    .sheet .box button{min-height:46px}
+  }
+  /* phones held sideways: keep the player bar slim */
+  @media(max-height:480px) and (orientation:landscape){
+    body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+    .player-bar{flex-wrap:nowrap;padding:8px 12px}
+    .seek{width:auto;flex:1}
+    .ctrl{width:auto;gap:8px}
+    .stage{flex-direction:row;text-align:left}
+    .eq{justify-content:flex-start}
+  }
+
+  /* ---------- More micro animations ---------- */
+  /* thin progress line at the top of the page that fills as you scroll */
+  .scrollbar{position:fixed;top:0;left:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);
+    background:linear-gradient(90deg,var(--pink),var(--amber));z-index:50;pointer-events:none}
+  /* heart burst: little dots fly out when you favorite a song */
+  .burst{position:fixed;width:7px;height:7px;border-radius:50%;background:var(--pink);pointer-events:none;z-index:60;
+    animation:burst .7s ease-out forwards}
+  @keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+  /* the numbers on the library cards bounce when they change */
+  #fav-count,#pl-count,#offline-count{display:inline-block}
+  .bump{animation:bump .45s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes bump{40%{transform:scale(1.7);color:var(--pink)}}
+  /* song title and artist slide in when a new song starts */
+  .textin{animation:textin .5s cubic-bezier(.2,.8,.3,1) both}
+  @keyframes textin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  /* shuffle / repeat spin when switched, sleep timer wiggles */
+  .spin1{animation:spin1 .45s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes spin1{from{transform:rotate(-180deg) scale(.7)}to{transform:none}}
+  .wiggle{animation:wig .6s ease}
+  /* small cover in the player bar gently glows while music plays */
+  body.is-playing .mini{animation:minipulse 2.2s ease-in-out infinite}
+  @keyframes minipulse{50%{box-shadow:0 0 0 4px #ff4d8d33,0 0 18px #ff4d8d55}}
+  /* seek bar: coloured fill, and the dot grows when you touch it */
+  #seek{-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+  #seek::-webkit-slider-runnable-track{height:6px;border-radius:3px;
+    background:linear-gradient(90deg,var(--pink),var(--amber)) left center/var(--p,0%) 100% no-repeat,var(--line)}
+  #seek::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+  #seek::-moz-range-progress{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--pink),var(--amber))}
+  #seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;margin-top:-4px;
+    box-shadow:0 0 0 0 #ff4d8d55;transition:transform .15s,box-shadow .2s}
+  #seek::-moz-range-thumb{width:14px;height:14px;border:none;border-radius:50%;background:#fff;transition:transform .15s}
+  #seek:hover::-webkit-slider-thumb,#seek:active::-webkit-slider-thumb{transform:scale(1.3);box-shadow:0 0 0 6px #ff4d8d33}
+  #seek:hover::-moz-range-thumb,#seek:active::-moz-range-thumb{transform:scale(1.3)}
+  /* artist and music type cards lean towards the mouse (desktop only) */
+  @media(hover:hover){
+    button.tile:hover{transform:translateY(-4px) perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+  }
+
+  /* ---------- All-device layout ---------- */
+  /* centered column on big screens, notch-safe top, bottom padding that follows the real player-bar height */
+  body{max-width:1280px;margin-left:auto;margin-right:auto;
+    padding-top:calc(24px + env(safe-area-inset-top,0px));
+    padding-bottom:calc(var(--bar-h,188px) + 36px + env(safe-area-inset-bottom,0px))}
+  .player-bar{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px))}
+  .eq-panel{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px))}
+  .recent{scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  img,svg{max-width:100%}
+  .meta{min-width:0}
+  /* tablets and small laptops */
+  @media(min-width:601px) and (max-width:1024px){
+    .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+    .tiles{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+    .player-bar{max-width:680px}
+  }
+  /* desktop and TV screens */
+  @media(min-width:1100px){
+    .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+    .tiles{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+    .rcard{width:150px}
+  }
+  @media(min-width:1600px){
+    body{max-width:1440px}
+    .player-bar{max-width:860px}
+  }
+  /* touch screens of any width (tablets too): big tap targets, no iOS input zoom */
+  @media(pointer:coarse){
+    input{font-size:16px}
+    .chips button,.speed button,.presets button,button.small{min-height:40px}
+    .ic{width:44px;height:44px}
+    .ic.big{width:56px;height:56px}
+    .ic.wide{height:44px}
+    .band .vw{height:120px}
+  }
+  /* very small phones (iPhone SE, 320px wide) */
+  @media(max-width:360px){
+    h1{font-size:21px}
+    .ctrl{gap:6px}
+    .ic{width:40px;height:40px}
+    .ic.big{width:50px;height:50px}
+    .navcards{gap:8px}
+    .navcard{padding:10px}
+    .navcard small{font-size:11px}
+    .tiles{gap:10px}
+    button.tile{min-height:120px;font-size:14px}
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .fname{font-size:21px}
+  }
+  @media(max-width:600px){
+    body{padding-top:calc(14px + env(safe-area-inset-top,0px))}
+    .player-bar{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px))}
+    .eq-panel{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px))}
+  }
+  /* phones held sideways: also respect the side notch */
+  @media(max-height:480px) and (orientation:landscape){
+    body{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+    .disc-wrap{width:min(150px,38vh)}
+    .eq-panel{max-height:calc(100vh - var(--bar-h,120px) - 24px);overflow:auto}
+  }
+
+  /* ---------- Download App button (header) ---------- */
+  .dl-app{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;white-space:nowrap;
+    background:linear-gradient(135deg,var(--pink),var(--amber));color:#1a0f1f;font-weight:700;font-size:14px;text-decoration:none;flex:none;
+    transition:transform .15s,box-shadow .2s}
+  .dl-app:hover{transform:translateY(-2px);box-shadow:0 8px 20px #ff4d8d44}
+  /* "Offline mode" badge in the header (shown only when there is no internet) */
+  .offline-badge{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.3px;white-space:nowrap;
+    color:var(--amber);background:#ffb3471f;border:1px solid #ffb34766;animation:rise .4s both}
+  .offline-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 0 #ffb347aa;animation:offdot 1.8s ease-out infinite}
+  @keyframes offdot{to{box-shadow:0 0 0 8px #ffb34700}}
+  body.is-offline .dl-app{display:none}
+  @media(max-width:420px){.offline-badge{padding:6px 10px;font-size:11px}}
+  @media(prefers-reduced-motion:reduce){.offline-badge::before{animation:none}}
+  .dl-app:active{transform:scale(.96)}
+  .dl-app:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .dl-app .i{animation:nudge 2.2s ease-in-out infinite}
+  @media(max-width:420px){.dl-app{padding:9px 12px;font-size:13px}.site-header{gap:8px}h1{font-size:21px}}
+  @media(hover:none),(pointer:coarse){.dl-app:hover{transform:none;box-shadow:none}.dl-app{min-height:42px}}
+
+  /* ---------- Equalizer curve + Reset / Done ---------- */
+  .eq-panel{max-height:calc(100vh - var(--bar-h,188px) - 36px - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - var(--bar-h,188px) - 36px - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
+  .eq-graph{position:relative;height:100px;margin:0 0 12px;border-radius:14px;background:#120d1c;border:1px solid var(--line);overflow:hidden;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none}
+  .eq-graph svg{display:block}
+  .eq-graph .eq-line{filter:drop-shadow(0 0 4px #ff4d8d99)}
+  .eq-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+  .eq-foot button{min-height:44px;padding:0 22px;border-radius:12px;font-size:15px;font-weight:700}
+
+  /* ---------- Offline button: icon and label side by side in a pill ---------- */
+  #dl-btn.ic.wide{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;
+    height:44px;padding:0 18px;border-radius:999px;font-size:15px;font-weight:700;color:var(--text);line-height:1;letter-spacing:.1px}
+  #dl-btn.ic.wide .i{width:1.2em;height:1.2em;vertical-align:0}
+  #dl-btn.ic.wide:disabled{opacity:.72}
+  #dl-btn.ic.wide.on{color:var(--pink)}
+  @media(max-width:360px){#dl-btn.ic.wide{padding:0 13px;font-size:14px;gap:6px}}
+
+  /* ---------- Play / Pause + Save Offline inside the Now playing card ---------- */
+  .stage-actions{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+  #stage-play.ic.big{width:58px;height:58px;flex:none;box-shadow:0 6px 22px #ff4d8d55}
+  #stage-dl.ic.wide{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;
+    height:48px;padding:0 20px;border-radius:999px;font-size:15px;font-weight:700;color:var(--text);line-height:1}
+  #stage-dl.ic.wide .i{width:1.2em;height:1.2em;vertical-align:0}
+  #stage-dl.ic.wide:disabled{opacity:.72}
+  #stage-dl.ic.wide.on{color:var(--pink)}
+  #stage-dl[data-busy]:disabled{opacity:1}
+  @media(max-width:600px){.stage-actions{justify-content:center}}
+  @media(max-height:480px) and (orientation:landscape){.stage-actions{justify-content:flex-start;margin-top:10px}}
+  .preview-head{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-size:16px;font-weight:700;color:var(--text)}
+  .preview-head::after{content:"";flex:1;height:1px;background:var(--line)}
+  .preview-head small{font-weight:400;font-size:12px;color:var(--muted)}
+  /* ---------- iPhone / iPad fixes ---------- */
+  /* older iOS versions only know the -webkit- name for the frosted-glass blur */
+  .player-bar,.eq-panel{-webkit-backdrop-filter:blur(14px)}
+  /* when a title is scrolled into view (after a search) keep it below the status bar / notch of the installed app */
+  h3{scroll-margin-top:calc(12px + env(safe-area-inset-top,0px))}
+  .scrollbar{top:env(safe-area-inset-top,0px)}
+  /* phones: a huge blurred layer that keeps moving makes scrolling jerky and drains the battery, so it stays still and lighter */
+  @media(hover:none),(pointer:coarse){
+    .glow{animation:none;filter:none}
+    .glow.art{filter:blur(32px) saturate(1.3)}
+  }
+  /* ---------- Small and sideways screens (checked at 280px to 1920px) ---------- */
+  /* phones held sideways: the player bar uses the whole width and every button stays on screen */
+  @media(max-height:480px) and (orientation:landscape){
+    .player-bar{max-width:none;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));gap:6px 8px}
+    .player-bar .mini{width:38px;height:38px}
+    .player-bar .ic{width:38px;height:38px}
+    .player-bar .ic.big{width:46px;height:46px}
+    .player-bar .ic.wide{width:auto;padding:0 10px}
+    .player-bar #dl-btn.ic.wide{height:38px;padding:0 10px}
+    .ctrl{flex:none;gap:6px}
+    .seek{flex:1 1 0;min-width:70px;gap:6px}
+    #now-playing{min-width:0}
+  }
+  /* very narrow screens (foldables, small phones): header and player bar shrink instead of overflowing */
+  @media(max-width:340px){
+    h1{font-size:20px}
+    .brand{min-width:0;gap:8px}
+    .dl-app{font-size:0;gap:0;padding:0;width:42px;height:42px;justify-content:center}
+    .dl-app .i{width:20px;height:20px;font-size:14px}
+    .player-bar{padding:8px 8px;gap:6px 6px}
+    .player-bar .mini{display:none}
+    .player-bar .ic{width:38px;height:38px}
+    .player-bar .ic.big{width:46px;height:46px}
+    .player-bar #dl-btn.ic.wide{font-size:0;padding:0;width:38px;height:38px;gap:0;justify-content:center}
+    .player-bar #dl-btn.ic.wide .i{width:18px;height:18px}
+    .ctrl{gap:4px}
+    .navcard{padding:10px}
+    .stage{padding:14px}
+  }
+  /* small phones held sideways (about 570px wide): icon-only Offline button, no cover thumbnail */
+  @media(max-height:480px) and (orientation:landscape) and (max-width:620px){
+    .player-bar .mini{display:none}
+    .player-bar .ic,.player-bar .ic.wide{width:36px;height:36px}
+    .player-bar .ic.big{width:42px;height:42px}
+    .player-bar #dl-btn.ic.wide{font-size:0;padding:0;width:36px;height:36px;gap:0;justify-content:center}
+    .player-bar #dl-btn.ic.wide .i{width:18px;height:18px}
+    .ctrl{gap:4px}
+  }
+</style>
+</head>
+<body>
+  <div class="glow" id="glow"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="scrollbar" id="scrollbar" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" id="home-link" href="./" aria-label="Abdulltune home">
+    <span class="logo"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><defs><linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="22.6" y2="22"><stop offset="0" stop-color="#ff4d8d"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><g fill="url(#lg)"><rect class="b" x="3" y="9" width="2.6" height="6" rx="1.3"/><rect class="b" x="7.4" y="5" width="2.6" height="14" rx="1.3"/><rect class="b" x="11.8" y="2" width="2.6" height="20" rx="1.3"/><rect class="b" x="16.2" y="6" width="2.6" height="12" rx="1.3"/><rect class="b" x="20.6" y="9.5" width="2" height="5" rx="1"/></g></svg></span>
+    <h1>Abdulltune</h1>
+    </a>
+    <span class="offline-badge" id="offline-badge" role="status" hidden>Offline mode</span>
+    <a class="dl-app" id="app-dl" href="Abdulltune.apk" download="Abdulltune.apk" aria-label="Download the Abdulltune Android app"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Download App</span></a>
+  </header>
+
+  <noscript><p>Abdulltune needs JavaScript to play music. Please enable JavaScript and reload.</p></noscript>
+
+  <div class="row" role="search">
+    <div class="searchbox" id="searchbox">
+      <svg class="sicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+      <span class="sspin" aria-hidden="true"></span>
+      <input id="search-input" type="search" placeholder="Search tracks (e.g. lofi, beat, remix)..." aria-label="Search tracks" autocomplete="off" enterkeyhint="search" />
+      <button class="sclear" id="clear-search" type="button" aria-label="Clear search" hidden>&times;</button>
+    </div>
+    <button id="search-btn" type="button">Search</button>
+  </div>
+
+  <section id="recent-section" hidden>
+    <div class="sec-head"><h3>Recently played</h3><button class="secondary small" id="clear-recent" type="button">Clear</button></div>
+    <div class="recent" id="recent"></div>
+  </section>
+
+  <section class="stage" id="stage" aria-label="Now playing">
+    <div class="disc-wrap">
+      <div class="ring"></div><div class="ring r2"></div>
+      <div class="disc">
+        <div class="ph" id="stage-ph" aria-hidden="true"></div>
+        <img id="stage-img" alt="Song cover art" />
+      </div>
+    </div>
+    <div class="info">
+      <div class="label">Now playing</div>
+      <div class="title" id="stage-title">Pick a track</div>
+      <div class="artist" id="stage-artist">Press Play on any song to see its picture here</div>
+      <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="stage-actions">
+        <button class="ic big" id="stage-play" type="button" title="Play / Pause" aria-label="Play"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13L19 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+        <button class="ic wide" id="stage-dl" type="button" title="Save this song offline" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg> Save Offline</button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="navcards" aria-label="Library">
+    <button class="navcard" id="trending-btn" type="button"><span class="ni" aria-hidden="true">&#8599;</span><span>Trending</span><small>Top Punjabi songs</small></button>
+    <button class="navcard" id="fav-tab-btn" type="button"><span class="ni" aria-hidden="true">&#9829;</span><span>Favorites</span><small><span id="fav-count">0</span> songs</small></button>
+    <button class="navcard" id="pl-tab-btn" type="button"><span class="ni" aria-hidden="true">&#9835;</span><span>Playlists</span><small><span id="pl-count">0</span> playlists</small></button>
+    <button class="navcard" id="offline-tab-btn" type="button"><span class="ni" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Offline Songs</span><small><span id="offline-count">0</span> songs</small></button>
+  </nav>
+
+  <h3 id="list-title" aria-live="polite">Trending Tracks</h3>
+  <div class="chips" id="chips" hidden></div>
+  <p class="note" id="tab-note" hidden></p>
+  <div id="results"></div>
+
+  <section id="browse">
+    <h3>Artists</h3>
+    <p class="note">Tap an artist to see their songs: full songs from Audius, then 30-second previews of the rest from Apple Music.</p>
+    <div class="tiles" id="artist-tiles"></div>
+    <h3>Music types</h3>
+    <div class="tiles" id="genre-tiles"></div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="foot-main">
+      <div class="foot-brand">
+        <span class="flogo" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="fg" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="22.6" y2="22"><stop offset="0" stop-color="#ff4d8d"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><g fill="url(#fg)"><rect class="b" x="3" y="9" width="2.6" height="6" rx="1.3"/><rect class="b" x="7.4" y="5" width="2.6" height="14" rx="1.3"/><rect class="b" x="11.8" y="2" width="2.6" height="20" rx="1.3"/><rect class="b" x="16.2" y="6" width="2.6" height="12" rx="1.3"/><rect class="b" x="20.6" y="9.5" width="2" height="5" rx="1"/></g></svg></span>
+        <strong class="fname">Abdull<span>tune</span></strong>
+      </div>
+      <span class="byline">By Abdull</span>
+    </div>
+    <div class="foot-note">
+      <span>Stream songs and save them for offline listening. Music provided by Audius.</span>
+      <span>&copy; 2026 Abdulltune. All rights reserved.</span>
+    </div>
+  </footer>
+
+  <div class="player-bar">
+    <div class="mini"><img id="mini-img" alt="" hidden /><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="9" width="2.6" height="6" rx="1.3"/><rect x="7.4" y="5" width="2.6" height="14" rx="1.3"/><rect x="11.8" y="2" width="2.6" height="20" rx="1.3"/><rect x="16.2" y="6" width="2.6" height="12" rx="1.3"/><rect x="20.6" y="9.5" width="2" height="5" rx="1"/></svg></div>
+    <strong id="now-playing">Nothing playing</strong>
+    <button class="ic wide" id="dl-btn" type="button" title="Save this song offline" aria-label="Save this song offline" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg> Offline</button>
+    <button class="ic wide" id="sleep-btn" type="button" title="Sleep timer" aria-label="Sleep timer: off" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.3" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 9.8v3.9l2.6 1.5M9.5 3h5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="ic" id="eq-btn" type="button" title="Equalizer" aria-label="Equalizer" aria-expanded="false" aria-controls="eq-panel">&#9776;</button>
+    <div class="seek"><span id="t-cur">0:00</span><input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek" /><span id="t-dur">0:00</span></div>
+    <div class="ctrl">
+      <button class="ic" id="shuffle-btn" type="button" title="Shuffle" aria-label="Shuffle" aria-pressed="false">&#8644;</button>
+      <button class="ic" id="prev-btn" type="button" title="Previous" aria-label="Previous"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5.5v13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M18.5 6.5v11L10 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+      <button class="ic big" id="play-btn" type="button" title="Play / Pause" aria-label="Play"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13L19 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+      <button class="ic" id="next-btn" type="button" title="Next" aria-label="Next"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5.5v13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M5.5 6.5v11L14 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+      <button class="ic" id="repeat-btn" type="button" title="Repeat" aria-label="Repeat: off" aria-pressed="false">&#8635;</button>
+    </div>
+    <audio id="audio" crossorigin="anonymous"></audio>
+  </div>
+
+  <div class="eq-panel" id="eq-panel" role="group" aria-label="Equalizer">
+    <div class="eq-head"><strong>Equalizer</strong><div class="presets" id="presets"></div></div>
+    <div class="eq-graph" id="eq-graph" aria-hidden="true"></div>
+    <div class="bands" id="bands"></div>
+    <div class="speed" id="speed"><span>Speed</span></div>
+    <div class="eq-foot"><button class="secondary" id="eq-reset" type="button">Reset</button><button id="eq-done" type="button">Done</button></div>
+  </div>
+
+  <div class="sheet" id="pl-sheet"><div class="box" id="pl-box" role="dialog" aria-modal="true" aria-label="Add to playlist"></div></div>
+  <div class="sheet" id="dlg-sheet" style="z-index:25"><div class="box" id="dlg-box" role="dialog" aria-modal="true" aria-labelledby="dlg-title"></div></div>
+
+<script>
+  const AUDIUS_BASE = "https://api.audius.co/v1";
+  const APP_NAME = "Abdulltune";
+  // WHERE THE ANDROID APP FILE IS: paste your GitHub Releases link between the quotes, e.g.
+  // "https://github.com/yourname/abdulltune-app/releases/download/v1.0/Abdulltune.apk"
+  // (Firebase's free plan cannot host .apk files, so the file lives on GitHub and this button links to it.)
+  const APK_URL = "https://github.com/Abdull-xox/Music-App/releases/download/v1.0.0/Abdulltune.apk";
+  const DB_NAME = "offline_music_db";
+  const STORE_NAME = "tracks";
+  // the Abdulltune logo, used as the picture for songs that have none
+  const LOGO_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="9" width="2.6" height="6" rx="1.3"/><rect x="7.4" y="5" width="2.6" height="14" rx="1.3"/><rect x="11.8" y="2" width="2.6" height="20" rx="1.3"/><rect x="16.2" y="6" width="2.6" height="12" rx="1.3"/><rect x="20.6" y="9.5" width="2" height="5" rx="1"/></svg>';
+  const LOGO_URI = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d8d"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="#000"/><g fill="url(#g)" transform="translate(24 24) scale(1.2) translate(-12.8 -12)"><rect x="3" y="9" width="2.6" height="6" rx="1.3"/><rect x="7.4" y="5" width="2.6" height="14" rx="1.3"/><rect x="11.8" y="2" width="2.6" height="20" rx="1.3"/><rect x="16.2" y="6" width="2.6" height="12" rx="1.3"/><rect x="20.6" y="9.5" width="2" height="5" rx="1"/></g></svg>');
+
+  const $ = (id) => document.getElementById(id);
+  const audioEl = $("audio"), resultsEl = $("results"), listTitleEl = $("list-title"),
+        nowPlayingEl = $("now-playing"), offlineCountEl = $("offline-count"),
+        stageEl = $("stage"), stageImg = $("stage-img"), stagePh = $("stage-ph"),
+        miniImg = $("mini-img"), glowEl = $("glow");
+
+  let currentId = null;
+  let msSwitching = false, msStale = false; // lock-screen helpers: a new song is loading / its info must be re-sent
+  let currentObjectUrl = null;
+  // the disc stays plain (no logo) until a song with a picture plays
+
+  // ---------- Small helpers ----------
+  const fmt = (s) => { if (!isFinite(s)) return "0:00"; const m = Math.floor(s / 60), x = Math.floor(s % 60); return m + ":" + String(x).padStart(2, "0"); };
+  const streamUrl = (id) => `${AUDIUS_BASE}/tracks/${id}/stream?app_name=${APP_NAME}`;
+
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+  }
+
+  // copy old "mixtube_*" and "smwxtune_*" data into the new "abdulltune_*" keys (old keys are kept, nothing is lost)
+  function migrateKey(oldKey, newKey) {
+    try {
+      const v = localStorage.getItem(oldKey);
+      if (v !== null && localStorage.getItem(newKey) === null) localStorage.setItem(newKey, v);
+    } catch (e) {}
+  }
+  ["favs", "eq", "playlists", "recent"].forEach((k) => {
+    migrateKey("mixtube_" + k, "abdulltune_" + k);
+    migrateKey("smwxtune_" + k, "abdulltune_" + k);
+  });
+
+  // play state drives the spinning disc, rings and equalizer
+  audioEl.addEventListener("play", () => { stageEl.classList.add("playing"); document.body.classList.add("is-playing"); });
+  audioEl.addEventListener("pause", () => { stageEl.classList.remove("playing"); document.body.classList.remove("is-playing"); });
+  audioEl.addEventListener("ended", () => { stageEl.classList.remove("playing"); document.body.classList.remove("is-playing"); });
+
+  // ---------- IndexedDB ----------
+  let dbPromise = null;
+  function openDb() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => { dbPromise = null; reject(req.error); };
+      req.onblocked = () => { dbPromise = null; reject(new Error("blocked")); };
+    });
+    return dbPromise;
+  }
+
+  function artUrl(track) {
+    const a = track.artwork || {};
+    return a["480x480"] || a["150x150"] || a["1000x1000"] || null;
+  }
+
+  // one object URL per saved track, reused and revoked when the track is removed
+  const artCache = new Map();
+  function offlineArt(rec) {
+    if (!rec || !rec.artBlob) return null;
+    let u = artCache.get(rec.id);
+    if (!u) { u = URL.createObjectURL(rec.artBlob); artCache.set(rec.id, u); }
+    return u;
+  }
+
+  // progress ring inside a button: returns update(fraction) (null = unknown size, ring just spins)
+  function showSaveProgress(btn) {
+    btn.dataset.busy = "1";
+    btn.innerHTML = '<span class="sv"><svg class="pring spin" viewBox="0 0 24 24" aria-hidden="true"><circle class="rt" cx="12" cy="12" r="9"/><circle class="rg" cx="12" cy="12" r="9"/></svg><span class="pct">…</span></span>';
+    const svg = btn.querySelector(".pring"), rg = btn.querySelector(".rg"), pct = btn.querySelector(".pct");
+    btn.setAttribute("aria-busy", "true");
+    return (f) => {
+      if (f == null) { svg.classList.add("spin"); pct.textContent = "…"; return; }
+      f = Math.max(0, Math.min(1, f));
+      svg.classList.remove("spin");
+      rg.style.strokeDashoffset = String(56.55 * (1 - f));
+      pct.textContent = Math.round(f * 100) + "%";
+    };
+  }
+  const stageErr = (stage, e) => { const x = e instanceof Error ? e : new Error(String(e)); x.stage = stage; return x; };
+  function saveErrorMsg(err) {
+    if (err && (err.name === "QuotaExceededError" || /quota/i.test(String(err.message)))) return "Storage is full. Remove some offline songs and try again.";
+    if (err && err.stage === "db" && IS_IOS) return "Your iPhone would not store this song. Private tabs can't keep offline songs: open the site in a normal Safari tab.";
+    if (err && err.stage === "db") return "Could not store this song on your device. Check your free space and try again.";
+    if (!navigator.onLine) return "You're offline. Connect to the internet to save songs.";
+    if (err && err.stage === "fetch") return "Could not download this song" + (err.message ? " (" + err.message + ")" : "") + ". Check your internet and try again.";
+    return "Could not save this song" + (err && err.message ? " (" + err.message + ")" : "") + ". Try again or pick another song.";
+  }
+  const putRecord = (rec) => openDb().then((db) => new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).put(rec);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error("aborted"));
+  }));
+
+  // Download the audio. If the direct request is blocked (redirect / CORS on some browsers), ask Audius for the
+  // real file address first and download from there.
+  async function fetchAudio(id) {
+    try { const r = await fetch(streamUrl(id)); if (r.ok) return r; } catch (e) {}
+    const j = await fetch(streamUrl(id) + "&no_redirect=true");
+    if (!j.ok) throw new Error("server said " + j.status);
+    const u = (await j.json()).data;
+    if (!u) throw new Error("no stream address");
+    const r = await fetch(u);
+    if (!r.ok) throw new Error("server said " + r.status);
+    return r;
+  }
+
+  async function saveTrackOffline(track, onProgress) {
+    const report = (f) => { try { if (onProgress) onProgress(f); } catch (e) {} };
+    report(null);
+    let blob;
+    try {
+      const res = await fetchAudio(track.id);
+      const total = Number(res.headers.get("content-length")) || 0;
+      if (res.body && res.body.getReader) {
+        // read the song piece by piece so the ring can show how much is done
+        const reader = res.body.getReader(), chunks = [];
+        let got = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value); got += value.length;
+          report(total ? (got / total) * 0.9 : null);
+        }
+        blob = new Blob(chunks, { type: res.headers.get("content-type") || "audio/mpeg" });
+      } else blob = await res.blob();
+      // never store an error page or an empty reply as a song
+      const ctype = (blob.type || res.headers.get("content-type") || "").toLowerCase();
+      if (!blob.size || (ctype && !/^(audio|application\/octet-stream|video)/.test(ctype))) throw new Error("Stream was not audio");
+    } catch (e) { throw stageErr("fetch", e); }
+    report(0.92);
+
+    // save the picture too, so it still shows offline (optional - never blocks the save)
+    let artBlob = null;
+    try {
+      const url = artUrl(track);
+      if (url) { const r = await fetch(url); if (r.ok) artBlob = await r.blob(); }
+    } catch (e) {}
+    report(0.96);
+
+    const base = { id: track.id, title: track.title, artist: track.user?.name || "Unknown Artist" };
+    // iPhone Safari often refuses Blobs inside IndexedDB, so there the song is stored as raw bytes (ArrayBuffer)
+    const asBuf = async () => ({ ...base, buf: await blob.arrayBuffer(), type: blob.type || "audio/mpeg",
+      artBuf: artBlob ? await artBlob.arrayBuffer() : null, artType: artBlob ? artBlob.type : "" });
+    try {
+      if (IS_IOS) await putRecord(await asBuf());
+      else {
+        try { await putRecord({ ...base, blob, artBlob }); }
+        catch (e) { if (e && e.name === "QuotaExceededError") throw e; await putRecord(await asBuf()); }
+      }
+    } catch (e) { throw stageErr("db", e); }
+    report(1);
+    // ask the browser not to evict saved songs when space is low
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+    await refreshOfflineCount();
+  }
+
+  async function getOfflineTracks() {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+      const req = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => resolve((req.result || []).map((r) => {
+        if (!r.blob && r.buf) r.blob = new Blob([r.buf], { type: r.type || "audio/mpeg" });
+        if (!r.artBlob && r.artBuf) r.artBlob = new Blob([r.artBuf], { type: r.artType || "image/jpeg" });
+        return r;
+      }));
+      req.onerror = () => reject(req.error);
+    });
+  }
+  // just the ids of the saved songs (does not load the audio into memory)
+  async function getOfflineIds() {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+      const req = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAllKeys();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  // one saved song by id (used to bring back the last played song when the site opens)
+  async function getOfflineOne(id) {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+      const req = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(id);
+      req.onsuccess = () => {
+        const r = req.result;
+        if (r) {
+          if (!r.blob && r.buf) r.blob = new Blob([r.buf], { type: r.type || "audio/mpeg" });
+          if (!r.artBlob && r.artBuf) r.artBlob = new Blob([r.artBuf], { type: r.artType || "image/jpeg" });
+        }
+        resolve(r || null);
+      };
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function deleteOfflineTrack(id) {
+    try {
+      const db = await openDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (e) { toast("Could not remove this song."); return; }
+    const u = artCache.get(id);
+    // keep the picture alive while that song is still on the stage or in the queue
+    const inUse = currentId === id || queue.some((q) => q.id === id);
+    if (u && !inUse) { URL.revokeObjectURL(u); artCache.delete(id); }
+    // a removed song also leaves "Recently played"
+    const recent = getRecent();
+    if (recent.some((r) => r.id === id)) setRecent(recent.filter((r) => r.id !== id));
+    await refreshOfflineCount();
+    // last offline song removed: go back to Trending (if there is no internet, stay and show the empty message)
+    let left = 1;
+    try { left = (await getOfflineIds()).length; } catch (e) {}
+    if (left === 0 && navigator.onLine && view === "offline") {
+      $("trending-btn").click();
+      toast("No offline songs left. Back to Trending.");
+    } else renderOfflineList();
+  }
+
+  async function refreshOfflineCount() {
+    try { setCount(offlineCountEl, (await getOfflineIds()).length); }
+    catch (e) { setCount(offlineCountEl, 0); }
+    updateDlBtn();
+  }
+
+  // the Offline button in the player bar saves (or shows the saved state of) the song that is playing
+  const ICON_DL = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_TIMER = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.3" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 9.8v3.9l2.6 1.5M9.5 3h5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_PLAY = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13L19 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  const ICON_PAUSE = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.6" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.6" fill="currentColor"/></svg>';
+  const DL_LABEL = ICON_DL + " Offline";
+  async function updateDlBtn() {
+    const b = $("dl-btn");
+    if (!b || b.dataset.busy) return;
+    const it = queue[qIndex];
+    if (!it || it.preview) { b.disabled = true; b.classList.remove("on"); b.innerHTML = DL_LABEL; b.title = it ? "30-second previews can't be saved offline" : "Save this song offline"; return; }
+    b.title = "Save this song offline";
+    let saved = !!it.offline;
+    if (!saved) { try { saved = (await getOfflineIds()).includes(it.id); } catch (e) {} }
+    if (queue[qIndex] !== it || b.dataset.busy) return; // the song changed while checking
+    b.disabled = false;                       // a saved song's button stays tappable: it opens Offline Songs
+    b.title = saved ? "Open Offline Songs" : "Save this song offline";
+    b.setAttribute("aria-label", saved ? "Saved. Open Offline Songs" : "Save this song offline");
+    b.classList.toggle("on", saved);
+    b.innerHTML = saved ? "&#10003; Saved" : DL_LABEL;
+  }
+
+  // ---------- Pictures ----------
+  function setImg(img, src, onfail) {
+    img.classList.remove("show");
+    if (!src) { img.removeAttribute("src"); return; }
+    img.onload = () => img.classList.add("show");
+    img.onerror = () => { img.removeAttribute("src"); img.classList.remove("show"); if (onfail) onfail(); };
+    img.src = src;
+  }
+
+  function makeThumb(src) {
+    const t = document.createElement("div");
+    t.className = "thumb";
+    t.innerHTML = LOGO_SVG;
+    if (src) {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.onerror = () => img.remove();
+      img.src = src;
+      t.appendChild(img);
+    }
+    return t;
+  }
+
+  // a cover that fails to load shows the logo instead of a broken-picture icon
+  miniImg.onerror = () => { miniImg.hidden = true; miniImg.removeAttribute("src"); };
+
+  function showStage(title, artist, src, id) {
+    currentId = id;
+    $("stage-title").textContent = title;
+    $("stage-artist").textContent = artist;
+    try { popEl($("stage-title"), "textin"); popEl($("stage-artist"), "textin"); } catch (e) {}
+    stagePh.style.display = src ? "none" : "grid";
+    setImg(stageImg, src, () => { stagePh.style.display = "grid"; });
+    if (src) {
+      miniImg.hidden = false; miniImg.src = src;
+      glowEl.classList.add("art");
+      glowEl.style.backgroundImage = `url(${JSON.stringify(src)})`;
+    } else {
+      miniImg.hidden = true;
+      miniImg.removeAttribute("src");
+      glowEl.classList.remove("art");
+      glowEl.style.backgroundImage = "";
+    }
+    document.querySelectorAll(".track").forEach((el) => el.classList.toggle("current", el.dataset.id === String(id)));
+  }
+
+  // ---------- Favorites ----------
+  const FAV_KEY = "abdulltune_favs";
+  const getFavs = () => { try { const v = JSON.parse(localStorage.getItem(FAV_KEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  function setFavs(a) { try { localStorage.setItem(FAV_KEY, JSON.stringify(a)); } catch (e) {} setCount($("fav-count"), a.length); }
+  const isFav = (id) => getFavs().some((t) => t.id === id);
+  function toggleFav(t) {
+    const f = getFavs(), i = f.findIndex((x) => x.id === t.id);
+    if (i >= 0) f.splice(i, 1);
+    else f.push({ id: t.id, title: t.title, user: { name: t.user?.name }, artwork: { "480x480": artUrl(t) }, duration: t.duration, previewUrl: t.previewUrl || undefined });
+    setFavs(f);
+    return i < 0;
+  }
+  setFavs(getFavs());
+
+  // ---------- Equalizer (Web Audio) ----------
+  const EQ_KEY = "abdulltune_eq";
+  const BANDS = [60, 230, 910, 3600, 14000];
+  const BAND_LABELS = ["60", "230", "910", "3.6k", "14k"];
+  const PRESETS = { Flat: [0,0,0,0,0], Bass: [7,4,0,-1,-1], Vocal: [-2,0,4,3,-1], Treble: [-2,-1,0,4,7], Rock: [5,3,-1,3,5] };
+  let eqVals = (() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(EQ_KEY));
+      if (Array.isArray(v) && v.length === BANDS.length && v.every((n) => typeof n === "number")) return v;
+    } catch (e) {}
+    return PRESETS.Flat.slice();
+  })();
+  const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (IS_IOS) eqVals = PRESETS.Flat.slice();   // iPhone: starts flat, the equalizer switches on when you move a slider
+  let ac = null, filters = [];
+  let corsFallbackUsed = false; // true when the current track had to play without CORS (no equalizer for it)
+
+  function initEq() {
+    if (ac) { ac.resume().catch(() => {}); return; }
+    // never wire a non-CORS stream into Web Audio: it would play silence
+    if (corsFallbackUsed || !audioEl.hasAttribute("crossorigin")) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      try { ac = new AC({ latencyHint: "playback" }); } catch (e) { ac = new AC(); }   // music mode: friendlier to the lock screen
+      ac.onstatechange = keepAudioAlive;                                                // if the phone suspends the sound engine, wake it again
+      ac.resume().catch(() => {}); // Safari can leave a new context suspended (= silence)
+      let prev = ac.createMediaElementSource(audioEl);
+      BANDS.forEach((f, i) => {
+        const b = ac.createBiquadFilter();
+        b.type = "peaking"; b.frequency.value = f; b.Q.value = 1; b.gain.value = eqVals[i];
+        prev.connect(b); prev = b; filters.push(b);
+      });
+      prev.connect(ac.destination);
+    } catch (e) { ac = null; filters = []; }
+  }
+  function applyEq(vals) {
+    eqVals = vals.slice();
+    try { localStorage.setItem(EQ_KEY, JSON.stringify(eqVals)); } catch (e) {}
+    filters.forEach((b, i) => (b.gain.value = eqVals[i]));
+    document.querySelectorAll("#bands input").forEach((el, i) => (el.value = eqVals[i]));
+    drawEqGraph();
+    startIosEq();
+  }
+  // iPhone/iPad: Safari only lets the audio engine start from a tap, so it is switched on here (a slider or preset tap)
+  // and the current song is reloaded once with CORS so the equalizer can process it
+  function startIosEq() {
+    if (!IS_IOS || ac || corsFallbackUsed || !eqVals.some((v) => v !== 0)) return;
+    const src = audioEl.getAttribute("src");
+    audioEl.crossOrigin = "anonymous";
+    initEq();                                   // builds the filters and resumes audio inside this tap
+    if (!ac) { audioEl.removeAttribute("crossorigin"); return; }
+    if (!src) return;                           // nothing playing yet: the next song will use it
+    const t = audioEl.currentTime, resume = !audioEl.paused;
+    audioEl.src = src;                          // same song again, now through the equalizer
+    audioEl.addEventListener("loadedmetadata", () => {
+      try { if (t > 0) audioEl.currentTime = t; } catch (e) {}
+      if (resume) audioEl.play().catch(() => {});
+    }, { once: true });
+  }
+  BANDS.forEach((f, i) => {
+    const band = document.createElement("div");
+    band.className = "band";
+    const inp = document.createElement("input");
+    inp.type = "range"; inp.min = -12; inp.max = 12; inp.step = 1; inp.value = eqVals[i];
+    inp.setAttribute("aria-label", BAND_LABELS[i] + " Hz");
+    inp.oninput = () => { const v = eqVals.slice(); v[i] = Number(inp.value); applyEq(v); };
+    const lab = document.createElement("span");
+    lab.textContent = BAND_LABELS[i];
+    const vw = document.createElement("div"); vw.className = "vw"; vw.appendChild(inp);
+    band.append(vw, lab);
+    $("bands").appendChild(band);
+  });
+  Object.keys(PRESETS).forEach((name) => {
+    const b = document.createElement("button");
+    b.className = "secondary"; b.type = "button"; b.textContent = name;
+    b.onclick = () => applyEq(PRESETS[name]);
+    $("presets").appendChild(b);
+  });
+  function setEqPanel(open) {
+    $("eq-panel").classList.toggle("open", open);
+    $("eq-btn").setAttribute("aria-expanded", String(open));
+    if (open) drawEqGraph();
+  }
+  $("eq-btn").onclick = () => setEqPanel(!$("eq-panel").classList.contains("open"));
+
+  // the curve: five dots (one per slider) you can also drag up and down
+  const eqGraph = $("eq-graph"), GRAPH_H = 100, GRAPH_PAD = 14;
+  const dbToY = (db) => GRAPH_PAD + (12 - db) / 24 * (GRAPH_H - 2 * GRAPH_PAD);
+  const yToDb = (y) => Math.max(-12, Math.min(12, Math.round(12 - (y - GRAPH_PAD) / (GRAPH_H - 2 * GRAPH_PAD) * 24)));
+  function drawEqGraph() {
+    const w = eqGraph.clientWidth;
+    if (!w) return;
+    const xs = BANDS.map((_, i) => (i + 0.5) * w / BANDS.length);
+    const ys = eqVals.map(dbToY);
+    const pts = [[0, ys[0]]].concat(xs.map((x, i) => [x, ys[i]]), [[w, ys[ys.length - 1]]]);
+    let d = "M" + pts[0][0] + "," + pts[0][1];
+    for (let i = 0; i < pts.length - 1; i++) {                     // smooth curve through the dots
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += " C" + (p1[0] + (p2[0] - p0[0]) / 6) + "," + (p1[1] + (p2[1] - p0[1]) / 6) + " " +
+           (p2[0] - (p3[0] - p1[0]) / 6) + "," + (p2[1] - (p3[1] - p1[1]) / 6) + " " + p2[0] + "," + p2[1];
+    }
+    eqGraph.innerHTML =
+      '<svg width="' + w + '" height="' + GRAPH_H + '" viewBox="0 0 ' + w + " " + GRAPH_H + '">' +
+      '<defs><linearGradient id="eqfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4d8d" stop-opacity=".5"/><stop offset="1" stop-color="#ff4d8d" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="eqstroke" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff4d8d"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs>' +
+      '<line x1="0" x2="' + w + '" y1="' + dbToY(6) + '" y2="' + dbToY(6) + '" stroke="#ffffff14"/>' +
+      '<line x1="0" x2="' + w + '" y1="' + dbToY(-6) + '" y2="' + dbToY(-6) + '" stroke="#ffffff14"/>' +
+      '<path d="' + d + " L" + w + "," + GRAPH_H + " L0," + GRAPH_H + ' Z" fill="url(#eqfill)"/>' +
+      '<path class="eq-line" d="' + d + '" fill="none" stroke="url(#eqstroke)" stroke-width="2.6" stroke-linecap="round"/>' +
+      xs.map((x, i) => '<circle cx="' + x + '" cy="' + ys[i] + '" r="5.5" fill="#fff" stroke="#ff4d8d" stroke-width="3"/>').join("") +
+      "</svg>";
+  }
+  let dragBand = -1;
+  const graphDb = (e) => yToDb(e.clientY - eqGraph.getBoundingClientRect().top);
+  const graphBand = (e) => Math.max(0, Math.min(BANDS.length - 1, Math.floor((e.clientX - eqGraph.getBoundingClientRect().left) / (eqGraph.clientWidth / BANDS.length))));
+  eqGraph.addEventListener("pointerdown", (e) => {
+    dragBand = graphBand(e);
+    try { eqGraph.setPointerCapture(e.pointerId); } catch (err) {}
+    const v = eqVals.slice(); v[dragBand] = graphDb(e); applyEq(v);
+  });
+  eqGraph.addEventListener("pointermove", (e) => {
+    if (dragBand < 0) return;
+    const v = eqVals.slice(); v[dragBand] = graphDb(e); applyEq(v);
+  });
+  ["pointerup", "pointercancel"].forEach((ev) => eqGraph.addEventListener(ev, () => { dragBand = -1; }));
+  if ("ResizeObserver" in window) new ResizeObserver(drawEqGraph).observe(eqGraph); else window.addEventListener("resize", drawEqGraph);
+  drawEqGraph();
+
+  $("eq-reset").onclick = () => applyEq(PRESETS.Flat);      // all sliders back to 0 dB
+  $("eq-done").onclick = () => setEqPanel(false);
+  audioEl.addEventListener("playing", initEq);
+  // Keep the equalizer sound running when the screen locks or the app goes to the background:
+  // phones can pause the audio engine there, so it is woken again whenever a song should be playing.
+  function keepAudioAlive() { if (ac && ac.state !== "running" && !audioEl.paused && !audioEl.ended) ac.resume().catch(() => {}); }
+  document.addEventListener("visibilitychange", keepAudioAlive);
+  window.addEventListener("pageshow", keepAudioAlive);
+  window.addEventListener("focus", keepAudioAlive);
+  setInterval(keepAudioAlive, 3000);
+
+  // keep the equalizer panel just above the player bar, whatever height the bar has
+  const barEl = document.querySelector(".player-bar");
+  const setBarH = () => document.documentElement.style.setProperty("--bar-h", barEl.offsetHeight + "px");
+  setBarH();
+  if ("ResizeObserver" in window) new ResizeObserver(setBarH).observe(barEl); else window.addEventListener("resize", setBarH);
+
+  // If a stream fails: retry once without CORS (plays fine, just no equalizer for this track).
+  // Not possible once Web Audio already owns the element, so then we just report the error.
+  audioEl.addEventListener("error", () => {
+    const src = audioEl.getAttribute("src");
+    if (!src) return;
+    if (/^(blob|data):/.test(src)) { toast("Couldn't play this saved song."); return; }
+    if (!corsFallbackUsed && !ac && audioEl.hasAttribute("crossorigin")) {
+      corsFallbackUsed = true;
+      audioEl.removeAttribute("crossorigin");
+      audioEl.src = src;
+      audioEl.play().catch(() => {});
+      return;
+    }
+    if (navigator.onLine && blobFallback()) return;   // Safari is strict about streams: try playing a downloaded copy instead
+    toast(navigator.onLine ? "Couldn't play this track. Try another one." : "You're offline. Saved songs still work.");
+  });
+  // Last resort when the phone refuses to stream a song directly: download it, then play that copy (works with the equalizer too).
+  let blobTriedFor = null;
+  function blobFallback() {
+    const it = queue[qIndex];
+    if (!it || it.offline || blobTriedFor === it.id) return false;
+    blobTriedFor = it.id;
+    toast("Loading this song...");
+    (async () => {
+      try {
+        const r = it.preview ? await fetch(it.url) : await fetchAudio(it.id);
+        if (!r.ok) throw new Error("bad reply");
+        let blob = await r.blob();
+        if (!blob.size) throw new Error("empty");
+        if (!/^audio|video/.test(blob.type)) blob = new Blob([blob], { type: "audio/mpeg" });
+        if (queue[qIndex] !== it) return;                // the person already picked another song
+        if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = URL.createObjectURL(blob);
+        audioEl.src = currentObjectUrl;
+        audioEl.play().catch(() => {});
+      } catch (e) {
+        if (queue[qIndex] === it) toast("Couldn't play this track. Try another one.");
+      }
+    })();
+    return true;
+  }
+
+  // ---------- Queue + player controls ----------
+  let queue = [], qIndex = -1, shuffleOn = false, repeatMode = 0; // 0 off, 1 all, 2 one
+  const REPEAT_LABELS = ["off", "all", "one"];
+
+  let pendingSeek = null; // where to continue the restored last song when Play is pressed
+  let playHist = [], lastItem = null, skipHist = false; // songs played before (for Previous while shuffling)
+  function playIndex(i) {
+    const it = queue[i];
+    if (!it) return;
+    if (!skipHist && lastItem && lastItem.id !== it.id) { playHist.push(lastItem); if (playHist.length > 50) playHist.shift(); }
+    lastItem = it;
+    qIndex = i;
+    let url = it.url;
+    if (currentObjectUrl) { URL.revokeObjectURL(currentObjectUrl); currentObjectUrl = null; }
+    if (it.offline) {
+      currentObjectUrl = URL.createObjectURL(it.rec.blob);
+      url = currentObjectUrl;
+    }
+    // each new track gets a fresh chance to use CORS (and so the equalizer)
+    corsFallbackUsed = false;
+    blobTriedFor = null;
+    if (IS_IOS && !ac) audioEl.removeAttribute("crossorigin"); else audioEl.crossOrigin = "anonymous";   // iPhone: CORS only once the equalizer is on
+    showStage(it.title, it.offline ? `${it.artist} · Offline` : it.artist, it.art, it.id);
+    updateDlBtn();
+    addRecent(it);
+    msSwitching = true; msStale = true;
+    audioEl.src = url;
+    // the restored last song continues from where it stopped (only the first time it is played)
+    if (pendingSeek && String(pendingSeek.id) === String(it.id) && pendingSeek.t > 1) {
+      const t0 = pendingSeek.t;
+      audioEl.addEventListener("loadedmetadata", () => { try { audioEl.currentTime = t0; } catch (e) {} }, { once: true });
+    }
+    pendingSeek = null;
+    updateMediaSession(it);   // send the info AFTER the new source is set, so the lock screen keeps it
+    nowPlayingEl.textContent = it.offline ? `${it.title} [Offline]` : `${it.title} — ${it.artist}`;
+    audioEl.play().catch((e) => { if (e && e.name !== "AbortError") toast("Couldn't start playback. Press play to try again."); });
+    setMsState("playing");    // keep the lock-screen card alive while the next song loads
+  }
+  let shuffleRef = null, shuffleSeen = new Set();
+  function step(dir, auto) {
+    if (!queue.length) return;
+    if (shuffleOn && queue.length > 1) {
+      // play every song once before repeating (a new queue starts a new round)
+      if (shuffleRef !== queue) { shuffleRef = queue; shuffleSeen = new Set(); }
+      if (queue[qIndex]) shuffleSeen.add(queue[qIndex].id);
+      let pool = [];
+      queue.forEach((q, i) => { if (i !== qIndex && !shuffleSeen.has(q.id)) pool.push(i); });
+      if (!pool.length) {
+        if (auto && repeatMode === 0) return; // everything has played: stop
+        shuffleSeen = new Set(queue[qIndex] ? [queue[qIndex].id] : []);
+        queue.forEach((q, i) => { if (i !== qIndex) pool.push(i); });
+      }
+      return playIndex(pool[Math.floor(Math.random() * pool.length)]);
+    }
+    let n = qIndex + dir;
+    if (n >= queue.length || n < 0) {
+      if (auto && repeatMode === 0) return;
+      n = (n + queue.length) % queue.length;
+    }
+    playIndex(n);
+  }
+  $("play-btn").onclick = () => {
+    if (!audioEl.getAttribute("src")) return playIndex(Math.max(qIndex, 0));
+    audioEl.paused ? audioEl.play().catch(() => {}) : audioEl.pause();
+  };
+  $("dl-btn").onclick = async () => {
+    const b = $("dl-btn"), it = queue[qIndex];
+    if (!it || b.dataset.busy) return;
+    if (it.offline || b.classList.contains("on")) { goOffline(); return; }   // already saved: open the Offline Songs list
+    b.disabled = true;
+    const progress = showSaveProgress(b);
+    let justSaved = false;
+    try {
+      await saveTrackOffline(it.track, progress);
+      justSaved = true;
+      toast(`Saved "${it.title}" for offline listening.`);
+      // the same song in the list shows "Saved" too
+      document.querySelectorAll(".track").forEach((r) => {
+        if (r.dataset.id === String(it.id)) { const sb = r.querySelector('[data-role="save"]'); if (sb) markSaved(sb); }
+      });
+    } catch (err) {
+      toast(saveErrorMsg(err));
+    }
+    delete b.dataset.busy; b.removeAttribute("aria-busy");
+    updateDlBtn().then(() => { if (justSaved) popEl(b); });
+  };
+  $("next-btn").onclick = () => step(1, false);
+  $("prev-btn").onclick = () => {
+    if (audioEl.currentTime > 3) { audioEl.currentTime = 0; return; }
+    if (shuffleOn) {
+      // in shuffle, "previous" goes back to the song that really played before
+      while (playHist.length) {
+        const h = playHist.pop();
+        const idx = queue.findIndex((q) => q.id === h.id);
+        if (idx >= 0 && idx !== qIndex) { skipHist = true; try { playIndex(idx); } finally { skipHist = false; } return; }
+      }
+      audioEl.currentTime = 0;
+      return;
+    }
+    step(-1, false);
+  };
+  $("shuffle-btn").onclick = (e) => {
+    shuffleOn = !shuffleOn;
+    e.currentTarget.classList.toggle("on", shuffleOn);
+    popEl(e.currentTarget, "spin1");
+    e.currentTarget.setAttribute("aria-pressed", String(shuffleOn));
+  };
+  $("repeat-btn").onclick = (e) => {
+    repeatMode = (repeatMode + 1) % 3;
+    e.currentTarget.classList.toggle("on", repeatMode > 0);
+    e.currentTarget.setAttribute("aria-pressed", String(repeatMode > 0));
+    e.currentTarget.setAttribute("aria-label", "Repeat: " + REPEAT_LABELS[repeatMode]);
+    e.currentTarget.innerHTML = repeatMode === 2 ? "&#8635;1" : "&#8635;";
+    popEl(e.currentTarget, "spin1");
+  };
+  audioEl.addEventListener("play", () => { $("play-btn").innerHTML = ICON_PAUSE; $("play-btn").setAttribute("aria-label", "Pause"); });
+  audioEl.addEventListener("pause", () => { $("play-btn").innerHTML = ICON_PLAY; $("play-btn").setAttribute("aria-label", "Play"); });
+  audioEl.addEventListener("ended", () => { if (repeatMode === 2) { audioEl.currentTime = 0; audioEl.play().catch(() => {}); } else step(1, true); });
+  audioEl.addEventListener("loadedmetadata", () => ($("t-dur").textContent = fmt(audioEl.duration)));
+  audioEl.addEventListener("timeupdate", () => {
+    $("t-cur").textContent = fmt(audioEl.currentTime);
+    if (audioEl.duration) { $("seek").value = (audioEl.currentTime / audioEl.duration) * 100; $("seek").style.setProperty("--p", $("seek").value + "%"); }
+  });
+  $("seek").oninput = () => { $("seek").style.setProperty("--p", $("seek").value + "%"); if (audioEl.duration) audioEl.currentTime = ($("seek").value / 100) * audioEl.duration; };
+
+  // ---------- View handling (stops slow requests from overwriting newer views) ----------
+  let viewSeq = 0, pager = null;
+  let ignorePop = false;
+  // leaving an album/playlist page through a menu: quietly drop its history entry
+  function leaveDetail() {
+    try { if (history.state && history.state.abdull === "detail") { ignorePop = true; history.back(); } } catch (e) {}
+  }
+  // our own "back" buttons use the real history, so the Back button and the chip always agree
+  function goBack(fallback) {
+    try { if (history.state && history.state.abdull === "detail") { history.back(); return; } } catch (e) {}
+    fallback();
+  }
+  function beginView(keepDetail) { if (!keepDetail) leaveDetail(); pager = null; setNote(""); searchActive = false; return ++viewSeq; }
+
+  // ---------- Lists ----------
+  // a song that is already saved offline: its "Saved" button opens the Offline Songs list
+  function goOffline() {
+    const b = $("offline-tab-btn");
+    if (b) b.click();
+    scrollToResults();
+  }
+  function markSaved(btn) {
+    btn.dataset.saved = "1";
+    btn.disabled = false;
+    btn.textContent = "Saved ✓";
+    btn.title = "Open Offline Songs";
+    btn.setAttribute("aria-label", "Saved. Open Offline Songs");
+  }
+  function skeleton() { resultsEl.innerHTML = '<div class="skel"></div>'.repeat(5); }
+  const normOnline = (t) => ({ id: t.id, title: t.title, artist: t.user?.name || "Unknown Artist", art: artUrl(t),
+    duration: t.duration, url: t.previewUrl || streamUrl(t.id), preview: !!t.previewUrl, track: t });
+  // hide tracks that cannot be streamed (deleted, unlisted, or gated)
+  const playable = (t) => !!t && !t.is_delete && !t.is_unlisted && t.is_streamable !== false && !(t.access && t.access.stream === false);
+  let view = "songs";
+  let viewItems = []; // what the list on screen shows (the playing queue is separate)
+
+  function renderList(items, emptyMsg, opts = {}) {
+    const base = opts.append ? viewItems.length : 0;
+    if (!opts.append) { resultsEl.innerHTML = ""; if (!opts.paged) pager = null; }
+    viewItems = opts.append ? viewItems.concat(items) : items;
+    if (!items.length && !opts.append) { resultsEl.innerHTML = `<p>${emptyMsg}</p>`; return; }
+
+    const rowSaves = [];
+    items.forEach((it, j) => {
+      const i = base + j;
+      // a heading where the 30-second previews start (full songs come first)
+      if (it.preview && !(i > 0 && viewItems[i - 1] && viewItems[i - 1].preview)) {
+        const ph = document.createElement("div");
+        ph.className = "preview-head";
+        ph.setAttribute("role", "heading");
+        ph.setAttribute("aria-level", "4");
+        ph.innerHTML = "<span>Preview songs</span><small>30-second previews</small>";
+        resultsEl.appendChild(ph);
+      }
+      const row = document.createElement("div");
+      row.className = "track";
+      row.dataset.id = it.id;
+      row.style.animationDelay = `${Math.min(j, 12) * 60}ms`;
+      if (it.id === currentId) row.classList.add("current");
+
+      const left = document.createElement("div");
+      left.className = "left";
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.innerHTML = "<span></span><small></small>";
+      meta.children[0].textContent = it.title;
+      meta.children[1].textContent = it.artist + (it.preview ? " · 30s preview" : it.duration ? " · " + fmt(it.duration) : "") + (it.offline ? " (Offline)" : "");
+      const thumb = makeThumb(it.art);
+      const bars = document.createElement("span");
+      bars.className = "nowbars";
+      bars.setAttribute("aria-hidden", "true");
+      bars.innerHTML = "<i></i><i></i><i></i>";
+      thumb.appendChild(bars);
+      left.append(thumb, meta);
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+
+      const playBtn = document.createElement("button");
+      playBtn.textContent = it.offline ? "Play Offline" : "Play";
+      playBtn.setAttribute("aria-label", `${playBtn.textContent}: ${it.title}`);
+      playBtn.onclick = () => { queue = viewItems.slice(); playIndex(i); };
+      actions.appendChild(playBtn);
+
+      if (!it.offline) {
+        const heart = document.createElement("button");
+        const setHeart = (on) => {
+          heart.classList.toggle("on", on);
+          heart.innerHTML = on ? "&#9829;" : "&#9825;";
+          heart.setAttribute("aria-pressed", String(on));
+        };
+        heart.className = "secondary heart";
+        heart.title = "Favorite";
+        heart.setAttribute("aria-label", `Favorite: ${it.title}`);
+        setHeart(isFav(it.id));
+        heart.onclick = () => {
+          const on = toggleFav(it.track);
+          setHeart(on);
+          if (on) { popEl(heart); burst(heart); }
+          if (view === "fav") renderFavorites();
+        };
+        const saveBtn = document.createElement("button");
+        saveBtn.className = "secondary";
+        saveBtn.dataset.role = "save";
+        saveBtn.textContent = "Save Offline";
+        saveBtn.setAttribute("aria-label", `Save offline: ${it.title}`);
+        if (it.preview) { saveBtn.disabled = true; saveBtn.title = "30-second previews can't be saved offline"; }
+        saveBtn.onclick = async () => {
+          if (saveBtn.dataset.saved) { goOffline(); return; }   // already saved: open the Offline Songs list
+          saveBtn.disabled = true;
+          const progress = showSaveProgress(saveBtn);
+          try {
+            await saveTrackOffline(it.track, progress);
+            delete saveBtn.dataset.busy; saveBtn.removeAttribute("aria-busy");
+            markSaved(saveBtn);
+            popEl(saveBtn);
+            toast(`Saved "${it.title}" for offline listening.`);
+          } catch (err) {
+            saveBtn.disabled = false;
+            delete saveBtn.dataset.busy; saveBtn.removeAttribute("aria-busy");
+            saveBtn.textContent = "Save Offline";
+            toast(saveErrorMsg(err));
+          }
+        };
+        const addBtn = document.createElement("button");
+        addBtn.className = "secondary heart";
+        addBtn.textContent = "+";
+        addBtn.title = "Add to playlist";
+        addBtn.setAttribute("aria-label", `Add to playlist: ${it.title}`);
+        addBtn.onclick = () => openPlSheet(it.track, addBtn);
+        actions.append(addBtn, heart, saveBtn);
+        if (!it.preview) rowSaves.push([it.id, saveBtn]);
+        if (opts.remove) {
+          const rm = document.createElement("button");
+          rm.className = "secondary";
+          rm.textContent = "Remove";
+          rm.setAttribute("aria-label", `Remove from playlist: ${it.title}`);
+          rm.onclick = () => opts.remove(it);
+          actions.appendChild(rm);
+        }
+      } else {
+        const removeBtn = document.createElement("button");
+        removeBtn.className = "secondary";
+        removeBtn.textContent = "Remove";
+        removeBtn.setAttribute("aria-label", `Remove saved song: ${it.title}`);
+        removeBtn.onclick = () => deleteOfflineTrack(it.id);
+        actions.appendChild(removeBtn);
+      }
+      row.append(left, actions);
+      // tapping anywhere on the song box plays it (the buttons keep their own jobs)
+      row.tabIndex = 0;
+      row.onclick = (e) => { if (e.target.closest("button, a, input, select")) return; queue = viewItems.slice(); playIndex(i); };
+      row.onkeydown = (e) => {
+        if (e.target === row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); queue = viewItems.slice(); playIndex(i); }
+      };
+      resultsEl.appendChild(row);
+    });
+    // songs that are already saved on this device show "Saved" right away
+    if (rowSaves.length) getOfflineIds().then((ids) => {
+      const have = new Set(ids.map(String));
+      rowSaves.forEach(([id, b]) => { if (have.has(String(id)) && !b.dataset.busy && document.contains(b)) markSaved(b); });
+    }).catch(() => {});
+  }
+
+  async function renderOfflineList() {
+    const seq = beginView();
+    view = "offline";
+    setChips(null);
+    listTitleEl.textContent = "Offline Songs";
+    let saved = [];
+    try { saved = await getOfflineTracks(); }
+    catch (e) {
+      if (seq !== viewSeq) return;
+      resultsEl.innerHTML = "<p>Offline storage isn't available in this browser (private mode may block it).</p>";
+      return;
+    }
+    if (seq !== viewSeq) return;
+    renderList(saved.map((r) => ({ id: r.id, title: r.title, artist: r.artist, offline: true, rec: r, art: offlineArt(r) })),
+      "No tracks saved offline yet.");
+  }
+
+  function renderFavorites() {
+    beginView();
+    view = "fav";
+    setChips(null);
+    listTitleEl.textContent = "Favorites";
+    renderList(getFavs().map(normOnline), "No favorites yet. Tap the heart on any song.");
+  }
+
+  // ---------- Paging: keeps loading more songs as you scroll ----------
+  const PAGE = 40;
+  const moreObserver = new IntersectionObserver((es) => { if (es[0].isIntersecting) loadMore(false); }, { rootMargin: "400px" });
+
+  // restPaths: more places to keep loading songs from when the first one runs out (other accounts, general song search)
+  // keep: optional test so the general song search only adds songs that really belong to the searched artist
+  function startPaged(path, emptyMsg, extraPaths, restPaths, keep) {
+    pager = { path, offset: 0, done: false, loading: false, empty: emptyMsg, seen: new Set(), ready: null, extraPaths,
+      rest: (restPaths || []).slice(), keep: keep || null };
+    skeleton();
+    pager.ready = loadMore(true);
+    return pager.ready;
+  }
+
+  // Apple iTunes: ALL the songs of an artist (30-second previews). One search can only return 200 songs, so the
+  // artist's id is found first and then every album of that artist is read, which gives the whole catalog.
+  async function itunesJson(url) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 12000);
+    try {
+      const r = await fetch(url, { signal: ctl.signal });
+      if (!r.ok) throw new Error("itunes");
+      return (await r.json()).results || [];
+    } finally { clearTimeout(timer); }
+  }
+  async function itunesSongs(term) {
+    const qw = nameWords(term), seen = new Set(), out = [];
+    const add = (x, trusted) => {
+      if (!x || x.wrapperType === "collection" || x.wrapperType === "artist" || !x.previewUrl || !x.trackName) return;
+      const aw = nameWords(x.artistName);
+      if (!trusted && qw.length && !qw.every((w) => aw.includes(w))) return;   // search hits: only songs of this artist
+      const k = nameWords(x.trackName).join(" ") + "|" + aw.join(" ");
+      if (seen.has(k)) return; seen.add(k);                                      // one entry per song
+      out.push({ id: "it" + x.trackId, title: x.trackName, user: { name: x.artistName },
+        artwork: { "480x480": (x.artworkUrl100 || "").replace("100x100", "480x480") }, previewUrl: x.previewUrl });
+    };
+    const hits = await itunesJson(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&attribute=artistTerm&limit=200`);
+    hits.forEach((x) => add(x, false));
+    // the artist's id: the one that appears most among the songs whose artist name matches
+    const counts = {};
+    hits.forEach((x) => { if (x.artistId && qw.every((w) => nameWords(x.artistName).includes(w))) counts[x.artistId] = (counts[x.artistId] || 0) + 1; });
+    const artistId = Object.keys(counts).sort((p, q) => counts[q] - counts[p])[0];
+    if (artistId) {
+      try {
+        const albums = (await itunesJson(`https://itunes.apple.com/lookup?id=${artistId}&entity=album&limit=200`))
+          .filter((x) => x.wrapperType === "collection" && x.collectionId).slice(0, 80);
+        let next = 0;
+        const worker = async () => {
+          while (next < albums.length) {
+            const al = albums[next++];
+            try { (await itunesJson(`https://itunes.apple.com/lookup?id=${al.collectionId}&entity=song&limit=200`)).forEach((x) => add(x, true)); } catch (e) {}
+          }
+        };
+        await Promise.all(Array.from({ length: 6 }, worker));
+      } catch (e) {}
+    }
+    return await withFullVersions(out, term);
+  }
+
+  // For every Apple song title, look for a FULL version on Audius (any uploader) and use it instead of the 30s preview.
+  // A match needs all words of the song title AND the artist's name in the Audius track, so wrong songs are not mixed in.
+  async function withFullVersions(list, term) {
+    const qw = nameWords(term);
+    const hasArtist = (t) => { const w = nameWords((t.title || "") + " " + (t.user?.name || "") + " " + (t.tags || "")); return qw.every((x) => w.includes(x)); };
+    const work = list.slice(0, 100);
+    let next = 0;
+    const worker = async () => {
+      while (next < work.length) {
+        const i = next++;
+        const clean = work[i].title.replace(/\(.*?\)|\[.*?\]/g, " ").trim();
+        const tw = nameWords(clean);
+        if (!tw.length) continue;
+        try {
+          const res = await api(`/tracks/search?query=${encodeURIComponent(clean + " " + term)}&limit=8`);
+          const hit = res.find((t) => playable(t) && hasArtist(t) && tw.every((x) => nameWords(t.title).includes(x)));
+          if (hit) list[i] = hit;
+        } catch (e) {}
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    return list;
+  }
+
+  async function loadMore(first) {
+    const p = pager;
+    if (!p || p.loading || p.done) return;
+    p.loading = true;
+    let again = false, skipRender = false;
+    try {
+      const extra = [];
+      let data = [], pre = [];
+      const loadPre = first && p.extraPaths && p.extraPaths.length
+        ? Promise.all(p.extraPaths.map((x) => api(`${x}${x.includes("?") ? "&" : "?"}limit=100`).catch(() => [])))
+            .then((lists) => { pre = [].concat(...lists); })
+        : Promise.resolve();
+      const isIt = p.path.indexOf("itunes:") === 0;
+      try {
+        if (isIt) {
+          if (!p.itAll) { p.itAll = await itunesSongs(p.path.slice(7)).catch(() => []); p.itPos = 0; }   // a failed iTunes request just adds nothing
+          data = p.itAll.slice(p.itPos, p.itPos + PAGE); p.itPos += PAGE;
+        } else data = await api(`${p.path}${p.path.includes("?") ? "&" : "?"}limit=${PAGE}&offset=${p.offset}`);
+        await loadPre;
+      }
+      catch (e) { await loadPre; if (!extra.length && !pre.length) throw e; }
+      if (p !== pager) return;
+      p.offset += data.length;
+      const fresh = [];
+      const useKeep = p.keep && p.path.indexOf("/tracks/search") === 0;
+      pre.concat(data).forEach((t) => { if (playable(t) && !p.seen.has(t.id) && (!useKeep || data.indexOf(t) < 0 || p.keep(t))) { p.seen.add(t.id); fresh.push(t); } });
+      if (isIt ? p.itPos >= p.itAll.length : data.length < PAGE) {   // a short page (or the end of the Apple list) means this source has nothing more ...
+        if (p.rest.length) { p.path = p.rest.shift(); p.offset = 0; if (!fresh.length) again = true; }   // ... so move on to the next one
+        else p.done = true;
+      }
+      else if (!fresh.length) again = true;          // a full page of repeats: keep going
+      if (again && !fresh.length && first) skipRender = true;   // nothing to show yet: stay on the loading skeleton
+      if (skipRender) return;
+      const old = $("more-btn"); if (old) { moreObserver.unobserve(old); old.parentElement.remove(); }
+      renderList(extra.concat(fresh).map(normOnline), p.empty, { append: !first, paged: true });
+      const wrap = document.createElement("div");
+      wrap.className = "more";
+      if (p.done) { if (viewItems.length) wrap.textContent = "That's all the songs."; }
+      else {
+        const btn = document.createElement("button");
+        btn.id = "more-btn"; btn.className = "secondary"; btn.type = "button"; btn.textContent = "Load more songs";
+        btn.onclick = () => loadMore(false);
+        wrap.appendChild(btn);
+        moreObserver.observe(btn);
+      }
+      resultsEl.appendChild(wrap);
+    } catch (e) {
+      if (p !== pager) return;
+      p.failed = true;
+      if (first) resultsEl.innerHTML = "<p>Could not load songs. Check your connection and try again.</p>";
+      else toast("Could not load more songs.");
+    } finally {
+      p.loading = false;
+      if ((again || skipRender) && p === pager) loadMore(skipRender);
+    }
+  }
+
+  // "Play all" waits for the list to finish loading, so it never plays the previous list's songs
+  function playAll() {
+    const go = () => { if (viewItems.length) { queue = viewItems.slice(); playIndex(0); } };
+    const p = pager;
+    if (!p) { go(); return; }
+    Promise.resolve(p.ready).then(() => { if (p === pager) go(); });
+  }
+
+  // Trending = popular Punjabi songs: the top songs of the biggest Punjabi artists, mixed together.
+  // Full songs come from Audius; if an artist has few there, 30-second Apple Music previews fill in.
+  const PUNJABI_TRENDING = ["Sidhu Moose Wala", "Karan Aujla", "Shubh", "Diljit Dosanjh", "AP Dhillon",
+    "Jassa Dhillon", "Jass Manak", "Gur Sidhu", "Cheema Y", "Talha Anjum"];
+  async function trendingFor(name) {
+    const qw = nameWords(name);
+    const mine = (t) => { const w = nameWords((t.title || "") + " " + (t.user?.name || "") + " " + (t.tags || "")); return qw.every((x) => w.includes(x)); };
+    let out = [];
+    try { out = (await api(`/tracks/search?query=${encodeURIComponent(name)}&limit=25`)).filter((t) => playable(t) && mine(t)); } catch (e) {}
+    out.sort((x, y) => (y.play_count || 0) - (x.play_count || 0));
+    out = out.slice(0, 4);
+    if (out.length < 3) {
+      try {
+        const r = await itunesJson(`https://itunes.apple.com/search?term=${encodeURIComponent(name)}&media=music&entity=song&attribute=artistTerm&limit=25`);
+        r.filter((x) => x.previewUrl && x.trackName && qw.every((w) => nameWords(x.artistName).includes(w)))
+          .slice(0, 4 - out.length)
+          .forEach((x) => out.push({ id: "it" + x.trackId, title: x.trackName, user: { name: x.artistName },
+            artwork: { "480x480": (x.artworkUrl100 || "").replace("100x100", "480x480") }, previewUrl: x.previewUrl }));
+      } catch (e) {}
+    }
+    return out;
+  }
+
+  async function loadTrending() {
+    const seq = beginView();
+    view = "songs";
+    setChips(null);
+    listTitleEl.textContent = "Trending Punjabi Songs";
+    skeleton();
+    try {
+      const lists = await Promise.all(PUNJABI_TRENDING.map((n) => trendingFor(n)));
+      if (seq !== viewSeq) return;
+      // mix the artists one song at a time so the list is not all one singer
+      const mixed = [], seen = new Set();
+      for (let i = 0; i < 4; i++) lists.forEach((l) => {
+        const t = l[i]; if (!t) return;
+        const k = nameWords(t.title).join(" ") + "|" + nameWords(t.user?.name).join(" ");
+        if (seen.has(t.id) || seen.has(k)) return;
+        seen.add(t.id); seen.add(k); mixed.push(t);
+      });
+      if (!mixed.length) throw new Error("none");
+      renderList(mixed.map(normOnline), "No tracks found.");
+    } catch (e) {
+      if (seq !== viewSeq) return;
+      try {
+        const data = await api("/tracks/trending?limit=20");
+        if (seq !== viewSeq) return;
+        renderList(data.filter(playable).slice(0, 20).map(normOnline), "No tracks found.");
+      } catch (e2) {
+        if (seq !== viewSeq) return;
+        resultsEl.innerHTML = "<p>Could not load tracks. Check your connection and try again.</p>";
+      }
+    }
+  }
+
+  // ---------- Artist and music type cards (shown under Trending) ----------
+  const ARTISTS = ["Sidhu Moose Wala", "Karan Aujla", "Shubh", "Talha Anjum", "Diljit Dosanjh", "AP Dhillon", "Arijit Singh",
+    "Atif Aslam", "Ali Sethi", "Talha Yunus", "Nusrat Fateh Ali Khan",
+    "Cheema Y", "Gur Sidhu", "Jassa Dhillon", "Jass Manak",
+    "Guru Randhawa", "Gurnam Bhullar", "Mankirt Aulakh", "Yo Yo Honey Singh", "Parmish Verma", "Bilal Saeed", "Badshah", "Ammy Virk", "Harrdy Sandhu", "Jassie Gill"];
+  // Exact photo file for each artist (one request per artist, no guessing).
+  // Put the images in the "Artist pics" folder and edit the file names below to match yours (jpg, png, webp...).
+  const ARTIST_PHOTOS = {
+    "Sidhu Moose Wala": "Artist pics/sidhu-moose-wala.jpg",
+    "Karan Aujla": "Artist pics/karan-aujla.jpg",
+    "Shubh": "Artist pics/shubh.jpg",
+    "Talha Anjum": "Artist pics/talha-anjum.jpg",
+    "Diljit Dosanjh": "Artist pics/diljit-dosanjh.jpg",
+    "AP Dhillon": "Artist pics/ap-dhillon.jpg",
+    "Arijit Singh": "Artist pics/arijit-singh.jpg",
+    "Atif Aslam": "Artist pics/atif-aslam.jpg",
+    "Ali Sethi": "Artist pics/ali-sethi.jpg",
+    "Talha Yunus": "Artist pics/talha_yunus.jpg",
+    "Nusrat Fateh Ali Khan": "Artist pics/nusrat-fateh-ali-khan.jpg",
+    "Cheema Y": "Artist pics/cheema-y.jpg",
+    "Gur Sidhu": "Artist pics/gur-sidhu.jpg",
+    "Jassa Dhillon": "Artist pics/jassa-dhillon.jpg",
+    "Jass Manak": "Artist pics/jass-manak.jpg",
+    "Guru Randhawa": "Artist pics/guru-randhawa.jpg",
+    "Gurnam Bhullar": "Artist pics/gurnam-bhullar.jpg",
+    "Mankirt Aulakh": "Artist pics/mankirt-aulakh.jpg",
+    "Yo Yo Honey Singh": "Artist pics/yo-yo-honey-singh.jpg",
+    "Parmish Verma": "Artist pics/parmish-verma.jpg",
+    "Bilal Saeed": "Artist pics/bilal-saeed.jpg",
+    "Badshah": "Artist pics/badshah.jpg",
+    "Ammy Virk": "Artist pics/ammy-virk.jpg",
+    "Harrdy Sandhu": "Artist pics/hardy-sandhu.jpg",
+    "Jassie Gill": "Artist pics/jassie-gill.jpg"
+  };
+  // Optional photo for a music type card: put a file in a "Genre pics" folder and write its path here, e.g. "Lofi": "Genre pics/lofi.jpg"
+  const GENRE_PHOTOS = {
+    "Punjabi": "", "Hip Hop": "", "Lofi": "", "Pop": "", "Rock": "", "Bollywood": "", "Sufi": "", "EDM": "", "Chill": "", "Remix": "", "R&B": ""
+  };
+  // line icons (24x24) drawn for each music type
+  const GENRE_ICONS = {
+    "Punjabi": '<ellipse cx="12" cy="7.5" rx="7" ry="3"/><path d="M5 7.5v9c0 1.7 3.1 3 7 3s7-1.3 7-3v-9"/><path d="M7.5 10.5l3 7M16.5 10.5l-3 7M12 10.5v8"/>',
+    "Hip Hop": '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M9 21h6"/>',
+    "Lofi": '<path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>',
+    "Pop": '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5l-5.4 3 1.2-6L3.3 9.3l6.1-.7z"/>',
+    "Rock": '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+    "Bollywood": '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 9l3-5h4L7 9M10 9l3-5h4l-3 5M17 9l3-5"/>',
+    "Sufi": '<path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z"/><path d="M16 4v3M14.5 5.5h3"/>',
+    "EDM": '<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/>',
+    "Chill": '<path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
+    "Remix": '<path d="M3 7h4c4 0 6 10 10 10h4M3 17h4c1.6 0 2.8-1.3 3.8-3M14 10c1-1.7 2.2-3 3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+    "R&B": '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-2.7A4.5 4.5 0 0120 9c0 6-8 11-8 11z"/>'
+  };
+  const GENRES = ["Punjabi", "Hip Hop", "Lofi", "Pop", "Rock", "Bollywood", "Sufi", "EDM", "Chill", "Remix", "R&B"];
+  function buildTiles(boxId, names, withAvatar) {
+    names.forEach((name, i) => {
+      const hue = (i * 47 + (withAvatar ? 330 : 190)) % 360;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "tile";
+      b.style.background = `linear-gradient(135deg,hsl(${hue} 65% 46%),hsl(${(hue + 40) % 360} 65% 28%))`;
+      b.style.animationDelay = `${Math.min(i, 10) * 40}ms`;
+      if (withAvatar) {
+        if (ARTIST_PHOTOS[name]) {
+          const photo = document.createElement("img");
+          photo.alt = "";
+          photo.loading = "lazy";
+          photo.onload = () => b.classList.add("hasimg");
+          // if the file is missing, try the other spelling (underscore <-> hyphen, lower case) once
+          const orig = ARTIST_PHOTOS[name];
+          const slash = orig.lastIndexOf("/") + 1;
+          const alt = orig.slice(0, slash) + orig.slice(slash).toLowerCase().replace(/[_-]/g, (c) => (c === "_" ? "-" : "_"));
+          let triedAlt = false;
+          photo.onerror = () => {
+            if (!triedAlt && alt !== orig) { triedAlt = true; photo.src = encodeURI(alt); }
+            else photo.remove();
+          };
+          photo.src = encodeURI(orig);
+          b.appendChild(photo);
+        }
+        const av = document.createElement("span");
+        av.className = "av";
+        av.setAttribute("aria-hidden", "true");
+        av.textContent = name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+        b.appendChild(av);
+      }
+      if (!withAvatar) {
+        if (GENRE_PHOTOS[name]) {
+          const photo = document.createElement("img");
+          photo.alt = ""; photo.loading = "lazy";
+          photo.onload = () => b.classList.add("hasimg");
+          photo.onerror = () => photo.remove();
+          photo.src = GENRE_PHOTOS[name];
+          b.appendChild(photo);
+        }
+        const icon = GENRE_ICONS[name];
+        if (icon) {
+          const svg = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
+          const gi = document.createElement("span"); gi.className = "gi"; gi.setAttribute("aria-hidden", "true"); gi.innerHTML = svg;
+          const bgi = document.createElement("span"); bgi.className = "bgi"; bgi.setAttribute("aria-hidden", "true"); bgi.innerHTML = svg;
+          b.append(bgi, gi);
+        }
+      }
+      const t = document.createElement("span");
+      t.textContent = name;
+      b.appendChild(t);
+      b.onclick = () => {
+        $("search-input").value = name;
+        syncSearchUi();
+        document.querySelectorAll(".navcard").forEach((x) => { x.classList.remove("active"); x.removeAttribute("aria-current"); });
+        searchTracks(); // this also scrolls to the results
+      };
+      $(boxId).appendChild(b);
+    });
+  }
+  buildTiles("artist-tiles", ARTISTS, true);
+  buildTiles("genre-tiles", GENRES, false);
+
+  // ---------- Search: songs, albums, artists, playlists ----------
+  const chipsEl = $("chips");
+  function setChips(nodes) { chipsEl.innerHTML = ""; chipsEl.hidden = !nodes; (nodes || []).forEach((n) => chipsEl.appendChild(n)); }
+  function chip(label, on, fn, isToggle) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "secondary small" + (on ? " active" : ""); b.textContent = label; b.onclick = fn;
+    if (isToggle) b.setAttribute("aria-pressed", String(!!on));
+    return b;
+  }
+  const img480 = (o) => (o && (o["480x480"] || o["150x150"] || o["1000x1000"])) || null;
+  async function api(path) {
+    // give up after 12 seconds so a slow request can never leave the page loading forever
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 12000);
+    try {
+      const r = await fetch(AUDIUS_BASE + path + (path.includes("?") ? "&" : "?") + "app_name=" + APP_NAME, { signal: ctl.signal });
+      if (!r.ok) throw new Error("api");
+      return (await r.json()).data || [];
+    } finally { clearTimeout(timer); }
+  }
+
+  function renderCards(cards, emptyMsg) {
+    resultsEl.innerHTML = "";
+    if (!cards.length) { resultsEl.innerHTML = `<p>${emptyMsg}</p>`; return; }
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    cards.forEach((c, i) => {
+      const card = document.createElement("div");
+      card.className = "gcard" + (c.round ? " round" : "");
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", c.title);
+      card.style.animationDelay = `${i * 50}ms`;
+      const cover = document.createElement("div");
+      cover.className = "cover";
+      if (c.round) cover.textContent = "\u263A"; else cover.innerHTML = LOGO_SVG;
+      if (c.img) { const im = document.createElement("img"); im.alt = ""; im.loading = "lazy"; im.onerror = () => im.remove(); im.src = c.img; cover.appendChild(im); }
+      const t = document.createElement("div"); t.className = "t"; t.textContent = c.title;
+      const sub = document.createElement("div"); sub.className = "a"; sub.textContent = c.sub || "";
+      card.append(cover, t, sub);
+      card.onclick = c.open;
+      card.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.open(); } };
+      grid.appendChild(card);
+    });
+    resultsEl.appendChild(grid);
+  }
+
+  // list helpers: remove duplicates, and hide empty, private or deleted albums/playlists
+  const uniq = (arr) => { const seen = new Set(); return arr.filter((x) => x && !seen.has(x.id) && seen.add(x.id)); };
+  // listOk remembers which albums/playlists really contain songs: id -> true/false (unknown = not checked yet)
+  const listOk = new Map();
+  const usableList = (p) => !p.is_delete && !p.is_private && (p.track_count === undefined || p.track_count > 0) && listOk.get(p.id) !== false;
+
+  // short explanation under the tabs
+  const TAB_NOTES = {
+    songs: "Songs: single tracks that match your search.",
+    albums: "Albums: albums released by the artist you searched for. Tap one to see and play its songs.",
+    playlists: "Playlists: public playlists made by artists and listeners. Empty playlists are hidden."
+  };
+  function setNote(text) {
+    const n = $("tab-note");
+    n.textContent = text || "";
+    n.hidden = !text;
+  }
+
+  let searchData = null;
+  let searchActive = false; // true while the search tabs are on screen
+
+  // the four tab buttons; counts appear once the lists have loaded
+  function paintChips(tab) {
+    const d = searchData;
+    const tabs = [["songs", "Songs", null, true], ["albums", "Albums", d.albums, d.albumsReady],
+      ["playlists", "Playlists", d.playlists, d.ready]]
+      // once we know the artist has no albums, the Albums button is removed
+      .filter(([k, , arr, known]) => !(k === "albums" && known && !arr.length));
+    setChips(tabs.map(([k, label, arr, known]) => chip(arr && known ? `${label} (${arr.length})` : label, k === tab, () => showSearchTab(k), true)));
+  }
+
+  function showSearchTab(tab) {
+    const d = searchData;
+    if (!d) return;
+    if (tab === "albums" && d.albumsReady && !d.albums.length) tab = "songs"; // no albums: that tab is gone
+    beginView();
+    searchActive = true;
+    view = "songs";
+    listTitleEl.textContent = `Search: "${d.q}"`;
+    paintChips(tab);
+    d.tab = tab;
+    setNote(tab === "songs" && d.songsNote ? d.songsNote : TAB_NOTES[tab]);
+    const coll = (p) => ({ title: p.playlist_name, sub: (p.user?.name || "") + (p.track_count ? ` · ${p.track_count} songs` : ""),
+      img: img480(p.artwork), open: () => openRemote(p.playlist_name, `/playlists/${p.id}/tracks`, p.id) });
+    if (tab === "songs") startPaged(d.songsPath || `/tracks/search?query=${encodeURIComponent(d.q)}`, "No songs found.", d.extraPaths, d.restPaths, d.keep);
+    else if (tab === "albums" ? !d.albumsReady : !d.ready) resultsEl.innerHTML = "<p>Loading...</p>";
+    else if (tab === "albums") renderCards(d.albums.map(coll), "No albums found.");
+    else renderCards(d.playlists.map(coll), "No playlists found.");
+  }
+
+  // called when more search data arrives: refresh the buttons, and the open tab if it is not Songs
+  function refreshSearch(d) {
+    if (d !== searchData || !searchActive) return; // a newer search or another view is on screen
+    if (d.tab === "songs") paintChips("songs");    // never restart the song list while someone is reading it
+    else showSearchTab(d.tab);
+  }
+
+  // browser/Android Back button: leave an album, playlist or artist page instead of leaving the site
+  function pushDetail() {
+    try { if (!history.state || history.state.abdull !== "detail") history.pushState({ abdull: "detail" }, ""); } catch (e) {}
+  }
+  window.addEventListener("popstate", () => {
+    if (ignorePop) { ignorePop = false; return; }
+    if (view === "collection") { if (searchData) showSearchTab(searchData.tab); else loadTrending(); }
+    else if (view === "plist") renderMyPlaylists();
+  });
+
+  function openRemote(title, path, listId) {
+    beginView(true);
+    pushDetail();
+    view = "collection";
+    listTitleEl.textContent = title;
+    setChips([chip("\u2190 Back to results", false, () => goBack(() => (searchData ? showSearchTab(searchData.tab) : loadTrending()))),
+              chip("Play all", false, playAll)]);
+    const ready = startPaged(path, "No songs here yet.");
+    const p = pager;
+    // if an album/playlist turns out to be empty, hide it from the results from now on
+    if (listId) ready.then(() => {
+      if (p.done && !p.failed && p.seen.size === 0) {
+        listOk.set(listId, false);
+        if (searchData) {
+          searchData.albums = searchData.albums.filter(usableList);
+          searchData.playlists = searchData.playlists.filter(usableList);
+        }
+      }
+    });
+  }
+
+  // after a search, bring the results into view (and close the phone keyboard)
+  function scrollToResults() {
+    const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    listTitleEl.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    if (window.matchMedia && matchMedia("(pointer: coarse)").matches) $("search-input").blur();
+  }
+
+  const nameWords = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+  // the artist whose name contains every word of the search: verified accounts first, then most followed
+  function pickArtist(users, q) {
+    const qw = nameWords(q);
+    if (!qw.length) return null;
+    const ok = users.filter((u) => (u.track_count || 0) > 0 && qw.every((w) => nameWords(u.name).includes(w)));
+    ok.sort((a, b) => (b.is_verified ? 1 : 0) - (a.is_verified ? 1 : 0) || (b.follower_count || 0) - (a.follower_count || 0));
+    return ok[0] || null;
+  }
+
+  // public playlists named exactly like the search (e.g. a playlist called "Cheema Y"): the artist's collection
+  function pickNamedLists(pls, q) {
+    const qw = nameWords(q);
+    if (!qw.length) return [];
+    return uniq(pls).filter((p) => !p.is_album && usableList(p) && nameWords(p.playlist_name).join(" ") === qw.join(" "))
+      .sort((a, b) => (b.track_count || 0) - (a.track_count || 0)).slice(0, 3);
+  }
+
+  async function searchTracks() {
+    const q = $("search-input").value.trim();
+    if (!q) return loadTrending();
+    const d = { q, albums: [], playlists: [], artists: [], tab: "songs", ready: false };
+    searchData = d;
+    // 1) is this an artist's name? Then the Songs tab lists only that artist's songs
+    const seq = beginView();
+    searchActive = true;
+    view = "songs";
+    listTitleEl.textContent = `Search: "${q}"`;
+    setChips(null);
+    skeleton();
+    scrollToResults();
+    setBusy(true);
+    const eq = encodeURIComponent(q);
+    const [users, pls] = await Promise.all([
+      api(`/users/search?query=${eq}&limit=30`).catch(() => []),
+      api(`/playlists/search?query=${eq}&limit=30`).catch(() => [])]);
+    if (d !== searchData) return; // a newer search replaced this one
+    if (seq !== viewSeq) { setBusy(false); return; } // the person went to another view meanwhile
+    d.preUsers = users;
+    d.prePls = pls;
+    const artist = pickArtist(users, q);
+    const namedLists = pickNamedLists(pls, q);
+    const named = namedLists.map((p) => `/playlists/${p.id}/tracks`);
+    const qw2 = nameWords(q);
+    const allWords = (txt) => { const w = nameWords(txt); return qw2.length && qw2.every((x) => w.includes(x)); };
+    // every public playlist whose title contains the artist's name (e.g. "Karan Aujla Hits", "Best of Karan Aujla")
+    const aboutLists = uniq(pls).filter((p) => !p.is_album && usableList(p) && allWords(p.playlist_name) && !namedLists.includes(p))
+      .sort((a, b) => (b.track_count || 0) - (a.track_count || 0)).slice(0, 5).map((p) => `/playlists/${p.id}/tracks`);
+    // songs by other uploaders that carry the artist's name (re-uploads, features, remixes)
+    const generalSearch = `/tracks/search?query=${eq}`;
+    d.keep = (t) => allWords((t.title || "") + " " + (t.user?.name || "") + " " + (t.tags || ""));
+    const itunes = "itunes:" + q;                                  // every song of the artist as 30-second previews
+    const isTileArtist = ARTISTS.some((a) => nameWords(a).join(" ") === qw2.join(" "));
+    if (artist) {
+      d.songsPath = `/users/${artist.id}/tracks`;                  // the artist's own songs ...
+      d.extraPaths = named.concat(aboutLists);                      // ... plus every playlist named after the artist ...
+      // ... then other accounts with the same name, then every other song that mentions the artist
+      d.restPaths = users.filter((u) => u.id !== artist.id && (u.track_count || 0) > 0 && allWords(u.name)).slice(0, 3)
+        .map((u) => `/users/${u.id}/tracks`).concat(generalSearch, itunes);
+      d.songsNote = `Songs by ${artist.name}`;
+    } else if (named.length) {
+      d.songsPath = named[0];                                       // no artist account: the playlist is the artist's songs
+      d.extraPaths = named.slice(1).concat(aboutLists);
+      d.restPaths = [generalSearch, itunes];
+      d.songsNote = `Songs from the playlist "${namedLists[0].playlist_name}"`;
+    }
+    else if (isTileArtist) d.restPaths = [itunes];                 // artist card with no Audius account: previews only
+    showSearchTab("songs");
+
+    // the magnifier turns into a spinner until everything has loaded
+    runSearch(d, q).catch(() => {}).finally(() => { if (searchData === d) setBusy(false); });
+  }
+
+  async function runSearch(d, q) {
+    // 2) albums, artists and playlists that match the search
+    const e = encodeURIComponent(q);
+    const [pls, users] = await Promise.all([
+      d.prePls ? Promise.resolve(d.prePls) : api(`/playlists/search?query=${e}&limit=30`).catch(() => []),
+      d.preUsers ? Promise.resolve(d.preUsers) : api(`/users/search?query=${e}&limit=30`).catch(() => [])]);
+    if (d !== searchData) return; // a newer search replaced this one
+
+    // Artists: only accounts that really have songs, most followed first (hides empty/fake accounts)
+    d.artists = users.filter((u) => (u.track_count || 0) > 0)
+      .sort((a, b) => (b.follower_count || 0) - (a.follower_count || 0));
+    const lists = (arr) => uniq(arr).filter(usableList);      // no duplicates, no empty/private/deleted lists
+    const found = lists(pls);
+    d.playlists = found.filter((p) => !p.is_album);
+
+    // Which artist did the person search for? (every word of the search must be a word of the artist's name)
+    const words = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+    const qw = words(q);
+    const matched = d.artists.filter((u) => { const nw = words(u.name); return qw.length && qw.every((w) => nw.includes(w)); }).slice(0, 3);
+
+    if (matched.length) {
+      d.albums = [];            // filled in below with ONLY this artist's own albums
+      d.albumsReady = false;
+    } else {
+      // not an artist search (e.g. "lofi"): albums whose title matches the search
+      d.albums = found.filter((p) => p.is_album);
+      d.albumsReady = true;
+    }
+    d.ready = true;
+    refreshSearch(d);
+
+    // 3) load the albums of the searched artist, and the playlists of the top matching artists
+    const top = d.artists.slice(0, 5);
+    const [artistAlbums, artistLists] = await Promise.all([
+      Promise.all(matched.map((u) => api(`/users/${u.id}/albums?limit=50`).catch(() => []))),
+      Promise.all(top.map((u) => api(`/users/${u.id}/playlists?limit=30`).catch(() => [])))]);
+    if (d !== searchData) return;
+    if (matched.length) {
+      const ids = new Set(matched.map((u) => u.id));
+      d.albums = lists([].concat(...artistAlbums)).filter((p) => !p.user || ids.has(p.user.id));
+      d.albumsReady = true;
+    }
+    d.playlists = lists(pls.concat(...artistLists)).filter((p) => !p.is_album);
+    refreshSearch(d);
+
+    // Empty albums/playlists are no longer checked up front (that cost up to 80 requests per search).
+    // They are hidden the first time someone opens one (see openRemote).
+  }
+
+  // ---------- My playlists (stored as a list of {name, tracks}) ----------
+  const PL_KEY = "abdulltune_playlists";
+  const getPls = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(PL_KEY));
+      if (Array.isArray(v)) return v;
+      // older versions stored an object keyed by name: convert it
+      if (v && typeof v === "object") return Object.keys(v).map((n) => ({ name: n, tracks: Array.isArray(v[n]) ? v[n] : [] }));
+    } catch (e) {}
+    return [];
+  };
+  function setPls(a) { try { localStorage.setItem(PL_KEY, JSON.stringify(a)); } catch (e) {} setCount($("pl-count"), a.length); }
+  const minTrack = (t) => ({ id: t.id, title: t.title, user: { name: t.user?.name }, artwork: { "480x480": artUrl(t) }, duration: t.duration, previewUrl: t.previewUrl || undefined });
+  // ---------- In-page dialogs: type the playlist name right inside the page (no browser popup) ----------
+  let dlgDone = null, dlgOpener = null;
+  const dlgIsOpen = () => $("dlg-sheet").classList.contains("open");
+  function dlgClose(val) {
+    const sheet = $("dlg-sheet");
+    if (!sheet.classList.contains("open")) return;
+    sheet.classList.remove("open");
+    const done = dlgDone, op = dlgOpener;
+    dlgDone = null; dlgOpener = null;
+    if (op && document.contains(op)) op.focus();
+    if (done) done(val);
+  }
+  function openDialog({ title, input, ok }) {
+    return new Promise((resolve) => {
+      if (dlgDone) dlgClose(null);
+      const sheet = $("dlg-sheet"), box = $("dlg-box");
+      dlgOpener = document.activeElement;
+      dlgDone = resolve;
+      box.innerHTML = "";
+      const h = document.createElement("strong"); h.id = "dlg-title"; h.textContent = title; box.appendChild(h);
+      let inp = null;
+      if (input) {
+        inp = document.createElement("input");
+        inp.type = "text"; inp.maxLength = 60; inp.placeholder = input; inp.setAttribute("aria-label", title);
+        inp.autocomplete = "off";
+        inp.style.cssText = "flex:none;width:100%;min-width:0;font-size:16px";
+        box.appendChild(inp);
+      }
+      const okb = document.createElement("button"); okb.type = "button"; okb.textContent = ok || "OK";
+      okb.onclick = () => dlgClose(inp ? inp.value.trim().slice(0, 60) : true);
+      const cb = document.createElement("button"); cb.type = "button"; cb.className = "secondary"; cb.textContent = "Cancel";
+      cb.onclick = () => dlgClose(inp ? "" : false);
+      if (inp) inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); okb.click(); } };
+      box.append(okb, cb);
+      sheet.onclick = (e) => { if (e.target === sheet) cb.click(); };
+      sheet.classList.add("open");
+      (inp || okb).focus();
+    });
+  }
+  const askName = () => openDialog({ title: "Playlist name", input: "Write a name, e.g. My favorites", ok: "Create" });
+  const askConfirm = (title, ok) => openDialog({ title, ok });
+  $("dlg-sheet").addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const f = Array.from($("dlg-box").querySelectorAll("button, input"));
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  setPls(getPls());
+
+  function renderMyPlaylists() {
+    beginView();
+    view = "plists";
+    listTitleEl.textContent = "My Playlists";
+    setChips([chip("+ New playlist", false, async () => {
+      const n = await askName();
+      if (!n) return;
+      const all = getPls();
+      if (all.some((p) => p.name === n)) { toast("You already have a playlist with that name."); return; }
+      all.push({ name: n, tracks: [] });
+      setPls(all);
+      renderMyPlaylists();
+    })]);
+    renderCards(getPls().map((p) => ({ title: p.name, sub: `${p.tracks.length} songs`,
+      img: p.tracks[0] ? img480(p.tracks[0].artwork) : null, open: () => openLocalPlaylist(p.name) })),
+      "No playlists yet. Tap + New playlist.");
+  }
+
+  function openLocalPlaylist(n) {
+    const pl = getPls().find((p) => p.name === n);
+    if (!pl) return renderMyPlaylists();
+    beginView(true);
+    pushDetail();
+    view = "plist";
+    listTitleEl.textContent = n;
+    setChips([chip("\u2190 Playlists", false, () => goBack(renderMyPlaylists)), chip("Play all", false, playAll),
+      chip("Delete playlist", false, async () => {
+        if (await askConfirm(`Delete "${n}"?`, "Delete")) { setPls(getPls().filter((p) => p.name !== n)); renderMyPlaylists(); }
+      })]);
+    renderList(pl.tracks.map(normOnline), "This playlist is empty. Use + on any song to add it.",
+      { remove: (it) => {
+        const all = getPls();            // always re-read, so other edits are never lost
+        const p = all.find((x) => x.name === n);
+        if (p) { p.tracks = p.tracks.filter((t) => t.id !== it.id); setPls(all); }
+        openLocalPlaylist(n);
+      } });
+  }
+
+  // playlist picker (dialog with Escape, focus trap and focus restore)
+  let sheetOpener = null;
+  function closePlSheet() {
+    const sheet = $("pl-sheet");
+    if (!sheet.classList.contains("open")) return;
+    sheet.classList.remove("open");
+    if (sheetOpener && document.contains(sheetOpener)) sheetOpener.focus();
+    sheetOpener = null;
+  }
+  function openPlSheet(t, opener) {
+    const sheet = $("pl-sheet"), box = $("pl-box");
+    sheetOpener = opener || document.activeElement;
+    const add = (name) => {
+      const all = getPls();
+      let p = all.find((x) => x.name === name);
+      if (!p) { p = { name, tracks: [] }; all.push(p); }
+      if (!p.tracks.some((x) => x.id === t.id)) p.tracks.push(minTrack(t));
+      setPls(all);
+      const op = sheetOpener;
+      closePlSheet();
+      if (op && document.contains(op)) popEl(op);
+      toast(`Added to "${name}".`);
+    };
+    box.innerHTML = "";
+    const h = document.createElement("strong"); h.textContent = "Add to playlist"; box.appendChild(h);
+    getPls().forEach((p) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "secondary"; b.textContent = `${p.name} (${p.tracks.length})`;
+      b.onclick = () => add(p.name); box.appendChild(b);
+    });
+    const nb = document.createElement("button"); nb.type = "button"; nb.textContent = "+ New playlist";
+    nb.onclick = async () => { const n = await askName(); if (n) add(n); };
+    box.appendChild(nb);
+    const cb = document.createElement("button"); cb.type = "button"; cb.className = "secondary"; cb.textContent = "Cancel";
+    cb.onclick = closePlSheet; box.appendChild(cb);
+    sheet.onclick = (e) => { if (e.target === sheet) closePlSheet(); };
+    sheet.classList.add("open");
+    const first = box.querySelector("button");
+    if (first) first.focus();
+  }
+  $("pl-sheet").addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const f = Array.from($("pl-box").querySelectorAll("button"));
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (dlgIsOpen()) { dlgClose(null); return; } // a dialog on top closes first
+    closePlSheet();
+    setEqPanel(false);
+  });
+  $("pl-tab-btn").onclick = renderMyPlaylists;
+
+  // ---------- Sleep timer, speed, lock-screen controls ----------
+  const SLEEP = [0, 15, 30, 60];
+  let sleepIdx = 0, sleepT = null;
+  function paintSleep() {
+    const b = $("sleep-btn"), m = SLEEP[sleepIdx];
+    b.classList.toggle("on", m > 0);
+    b.setAttribute("aria-pressed", String(m > 0));
+    b.setAttribute("aria-label", m ? `Sleep timer: ${m} minutes` : "Sleep timer: off");
+    b.innerHTML = m ? `${ICON_TIMER} ${m}m` : ICON_TIMER;
+  }
+  $("sleep-btn").onclick = () => {
+    sleepIdx = (sleepIdx + 1) % SLEEP.length;
+    clearTimeout(sleepT);
+    paintSleep();
+    popEl($("sleep-btn"), "wiggle");
+    const m = SLEEP[sleepIdx];
+    if (m) sleepT = setTimeout(() => { audioEl.pause(); sleepIdx = 0; paintSleep(); toast("Sleep timer: playback paused."); }, m * 60000);
+  };
+  [0.75, 1, 1.25, 1.5].forEach((r) => {
+    const b = document.createElement("button");
+    b.className = "secondary" + (r === 1 ? " active" : ""); b.type = "button"; b.textContent = r + "x";
+    b.setAttribute("aria-pressed", String(r === 1));
+    b.onclick = () => {
+      audioEl.defaultPlaybackRate = r; audioEl.playbackRate = r;
+      document.querySelectorAll("#speed button").forEach((x) => { x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+    };
+    $("speed").appendChild(b);
+  });
+  if ("mediaSession" in navigator) {
+    const ms = navigator.mediaSession;
+    const set = (a, f) => { try { ms.setActionHandler(a, f); } catch (e) {} };
+    set("play", () => { if (ac) ac.resume().catch(() => {}); audioEl.play().catch(() => {}); }); set("pause", () => audioEl.pause());
+    set("previoustrack", () => $("prev-btn").click()); set("nexttrack", () => $("next-btn").click());
+    set("seekto", (d) => { audioEl.currentTime = d.seekTime; });
+  }
+  // PNG version of the logo (lock screens often ignore SVG pictures)
+  const LOGO_PNG = (() => {
+    try {
+      const c = document.createElement("canvas"); c.width = c.height = 512;
+      const x = c.getContext("2d"), k = 512 / 48;
+      const rr = (px, py, w, h, r) => { x.beginPath(); x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r); x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath(); x.fill(); };
+      x.fillStyle = "#000"; rr(0, 0, 512, 512, 12 * k);
+      const g = x.createLinearGradient(0, 0, 512, 512); g.addColorStop(0, "#ff4d8d"); g.addColorStop(1, "#ffb347");
+      x.fillStyle = g;
+      const ox = 24 - 12.8 * 1.2, oy = 24 - 12 * 1.2;
+      [[3, 9, 2.6, 6, 1.3], [7.4, 5, 2.6, 14, 1.3], [11.8, 2, 2.6, 20, 1.3], [16.2, 6, 2.6, 12, 1.3], [20.6, 9.5, 2, 5, 1]]
+        .forEach(([bx, by, bw, bh, br]) => rr((ox + 1.2 * bx) * k, (oy + 1.2 * by) * k, 1.2 * bw * k, 1.2 * bh * k, 1.2 * br * k));
+      return c.toDataURL("image/png");
+    } catch (e) { return ""; }
+  })();
+  function setMsState(st) { try { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = st; } catch (e) {} }
+  function updateMediaSession(it) {
+    if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: it.title, artist: it.artist, album: "Abdulltune",
+        artwork: it.art ? [{ src: it.art, sizes: "480x480" }]
+          : [{ src: LOGO_PNG || LOGO_URI, sizes: "512x512", type: LOGO_PNG ? "image/png" : "image/svg+xml" }] });
+    } catch (e) {}
+  }
+  function updateMsPosition() {
+    if (!("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
+    const d = audioEl.duration;
+    if (!isFinite(d) || d <= 0) return;
+    try { navigator.mediaSession.setPositionState({ duration: d, playbackRate: audioEl.playbackRate || 1, position: Math.min(audioEl.currentTime, d) }); } catch (e) {}
+  }
+  let msPosT = 0;
+  // when the next / previous song loads, send the song info again so the lock screen card never disappears
+  audioEl.addEventListener("loadedmetadata", () => { if (msStale && queue[qIndex]) updateMediaSession(queue[qIndex]); updateMsPosition(); });
+  audioEl.addEventListener("playing", () => {
+    msSwitching = false;
+    if (msStale && queue[qIndex]) { updateMediaSession(queue[qIndex]); msStale = false; }
+    setMsState("playing"); updateMsPosition();
+  });
+  audioEl.addEventListener("pause", () => { if (!msSwitching && !audioEl.ended) setMsState("paused"); });
+  audioEl.addEventListener("ended", () => {
+    // if no next song started (end of the list), show "paused"
+    setTimeout(() => { if (!msSwitching && (audioEl.paused || audioEl.ended)) setMsState("paused"); }, 400);
+  });
+  audioEl.addEventListener("error", () => { msSwitching = false; });
+  audioEl.addEventListener("seeked", updateMsPosition);
+  audioEl.addEventListener("ratechange", updateMsPosition);
+  audioEl.addEventListener("timeupdate", () => { const n = Date.now(); if (n - msPosT > 5000) { msPosT = n; updateMsPosition(); } });
+
+  // ---------- Animated search bar: typing placeholder, clear button, spinner ----------
+  const searchInput = $("search-input"), searchBox = $("searchbox"), clearBtn = $("clear-search");
+  const PH_DEFAULT = searchInput.placeholder;
+  const PH_IDEAS = ["Search songs, artists, albums...", "Try “Sidhu Moose Wala”", "Try “lofi beats”",
+    "Try “Arijit Singh”", "Try “Punjabi remix”", "Try “Nusrat Fateh Ali Khan”"];
+  let phTimer = null, phIdx = 0, phPos = 0, phDir = 1;
+  const calmMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function setBusy(on) { searchBox.classList.toggle("busy", !!on); }
+
+  function stopPlaceholder() {
+    clearTimeout(phTimer); phTimer = null;
+    searchInput.placeholder = PH_DEFAULT;
+  }
+  function tickPlaceholder() {
+    const text = PH_IDEAS[phIdx];
+    phPos += phDir;
+    let delay = phDir > 0 ? 75 : 35;                       // typing is slower than deleting
+    if (phDir > 0 && phPos >= text.length) { phPos = text.length; searchInput.placeholder = text; phDir = -1; delay = 1800; }
+    else if (phDir < 0 && phPos <= 0) { phPos = 0; searchInput.placeholder = "|"; phDir = 1; phIdx = (phIdx + 1) % PH_IDEAS.length; delay = 350; }
+    else searchInput.placeholder = text.slice(0, phPos) + "|";
+    phTimer = setTimeout(tickPlaceholder, delay);
+  }
+  function startPlaceholder() {
+    // only while the box is empty and not being used (and never for people who prefer less motion)
+    if (calmMotion() || phTimer || searchInput.value || document.activeElement === searchInput) return;
+    phPos = 0; phDir = 1; tickPlaceholder();
+  }
+  // call after the box text was changed from code
+  function syncSearchUi() {
+    clearBtn.hidden = !searchInput.value;
+    if (searchInput.value) stopPlaceholder(); else startPlaceholder();
+  }
+  searchInput.addEventListener("focus", stopPlaceholder);
+  searchInput.addEventListener("blur", startPlaceholder);
+  searchInput.addEventListener("input", syncSearchUi);
+  searchInput.addEventListener("keydown", (e) => { if (e.key === "Escape" && searchInput.value) { searchInput.value = ""; syncSearchUi(); } });
+  clearBtn.onclick = () => { searchInput.value = ""; syncSearchUi(); searchInput.focus(); };
+  startPlaceholder();
+
+  $("search-btn").onclick = searchTracks;
+  $("search-input").addEventListener("keydown", (e) => { if (e.key === "Enter") searchTracks(); });
+  $("trending-btn").onclick = loadTrending;
+  $("fav-tab-btn").onclick = renderFavorites;
+  $("offline-tab-btn").onclick = renderOfflineList;
+
+  // highlight the active library card
+  const navCards = document.querySelectorAll(".navcard");
+  function markNav(active) {
+    navCards.forEach((x) => {
+      const on = x === active;
+      x.classList.toggle("active", on);
+      if (on) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current");
+    });
+  }
+  navCards.forEach((b) => b.addEventListener("click", () => markNav(b)));
+  $("search-btn").addEventListener("click", () => markNav(null));
+
+  // clicking the logo or the "Abdulltune" title goes back to the home view (music keeps playing)
+  $("home-link").addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // let "open in new tab" work
+    e.preventDefault();
+    $("search-input").value = "";
+    syncSearchUi();
+    markNav(null);
+    loadTrending();
+    const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+  });
+
+  // ---------- Recently played ----------
+  const RECENT_KEY = "abdulltune_recent";
+  const getRecent = () => { try { const v = JSON.parse(localStorage.getItem(RECENT_KEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  const setRecent = (a) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify(a)); } catch (e) {} renderRecent(); };
+
+  function addRecent(it) {
+    const e = { id: it.id, title: it.title, artist: it.artist, art: it.offline ? null : it.art, duration: it.duration || null, offline: !!it.offline, pv: (it.track && it.track.previewUrl) || null };
+    setRecent([e, ...getRecent().filter((r) => r.id !== it.id)].slice(0, 10));
+  }
+
+  let recentSeq = 0;
+  async function renderRecent() {
+    const my = ++recentSeq;
+    const list = getRecent(), box = $("recent");
+    $("recent-section").hidden = !list.length;
+    if (!list.length) { box.innerHTML = ""; return; }
+    let saved = [], readOk = false;
+    try { saved = await getOfflineTracks(); readOk = true; } catch (e) {}
+    if (my !== recentSeq) return; // a newer render took over
+    box.innerHTML = "";
+    // clean-up: a song that was played offline but is no longer saved offline leaves "Recently played"
+    // (this also removes songs that were deleted before this fix)
+    if (readOk) {
+      const keep = list.filter((r) => !r.offline || saved.some((x) => x.id === r.id));
+      if (keep.length !== list.length) { setRecent(keep); return; }
+    }
+    list.forEach((r, i) => {
+      let art = r.art;
+      if (r.offline) art = offlineArt(saved.find((x) => x.id === r.id));
+      const card = document.createElement("div");
+      card.className = "rcard";
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", `Play ${r.title} by ${r.artist}`);
+      card.style.animationDelay = `${i * 50}ms`;
+      const cover = document.createElement("div");
+      cover.className = "cover";
+      cover.innerHTML = LOGO_SVG;
+      if (art) { const img = document.createElement("img"); img.alt = ""; img.onerror = () => img.remove(); img.src = art; cover.appendChild(img); }
+      const t = document.createElement("div"); t.className = "t"; t.textContent = r.title;
+      const a = document.createElement("div"); a.className = "a"; a.textContent = r.artist + (r.offline ? " (Offline)" : "");
+      card.append(cover, t, a);
+      card.onclick = () => playRecent(r.id);
+      card.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playRecent(r.id); } };
+      box.appendChild(card);
+    });
+  }
+
+  async function playRecent(id) {
+    let saved = [];
+    try { saved = await getOfflineTracks(); } catch (e) {}
+    const items = getRecent().map((r) => {
+      if (r.offline) {
+        const rec = saved.find((x) => x.id === r.id);
+        return rec ? { id: rec.id, title: rec.title, artist: rec.artist, offline: true, rec, art: offlineArt(rec) } : null;
+      }
+      return normOnline({ id: r.id, title: r.title, user: { name: r.artist }, artwork: { "480x480": r.art }, duration: r.duration, previewUrl: r.pv || undefined });
+    }).filter(Boolean);
+    const idx = items.findIndex((x) => x.id === id);
+    if (idx < 0) { toast("That saved song is no longer available."); return; }
+    queue = items;
+    playIndex(idx);
+  }
+  $("clear-recent").onclick = () => setRecent([]);
+  renderRecent();
+
+  // ---------- Micro animations ----------
+  const reducedMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // replay a one-shot CSS animation class on an element
+  function popEl(el, cls = "pop") {
+    if (!el || reducedMotion()) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), 600);
+  }
+  // tap ripple on every button
+  document.addEventListener("pointerdown", (e) => {
+    const b = e.target.closest && e.target.closest("button");
+    if (!b || b.disabled || reducedMotion()) return;
+    const r = b.getBoundingClientRect();
+    const size = Math.max(r.width, r.height) * 2;
+    const s = document.createElement("span");
+    s.className = "rip";
+    s.setAttribute("aria-hidden", "true");
+    s.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px`;
+    b.appendChild(s);
+    setTimeout(() => s.remove(), 650);
+  });
+  // play / pause icon bounces when it changes
+  ["play", "pause"].forEach((ev) => audioEl.addEventListener(ev, () => popEl($("play-btn"), "swap")));
+  // the section title slides in whenever it changes
+  new MutationObserver(() => popEl(listTitleEl, "swap")).observe(listTitleEl, { childList: true, characterData: true, subtree: true });
+
+  // ---------- More micro animations ----------
+  // numbers on the library cards bounce when they change
+  function setCount(el, n) {
+    const v = String(n);
+    const changed = el.textContent !== v;
+    el.textContent = v;
+    if (changed) { try { popEl(el, "bump"); } catch (e) {} }
+  }
+  // little dots fly out of the heart when a song is favorited
+  function burst(el) {
+    if (!el || reducedMotion()) return;
+    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    for (let i = 0; i < 8; i++) {
+      const dot = document.createElement("span");
+      const a = (Math.PI * 2 * i) / 8 + Math.random() * 0.5, d = 22 + Math.random() * 16;
+      dot.className = "burst";
+      dot.setAttribute("aria-hidden", "true");
+      dot.style.cssText = `left:${cx - 3.5}px;top:${cy - 3.5}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;` + (i % 2 ? "background:var(--amber)" : "");
+      document.body.appendChild(dot);
+      setTimeout(() => dot.remove(), 750);
+    }
+  }
+  // artist / music type cards tilt towards the mouse
+  ["artist-tiles", "genre-tiles"].forEach((id) => {
+    const box = $(id);
+    box.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse" || reducedMotion()) return;
+      const t = e.target.closest("button.tile");
+      if (!t) return;
+      const r = t.getBoundingClientRect();
+      t.style.setProperty("--ry", ((e.clientX - r.left) / r.width - 0.5) * 10 + "deg");
+      t.style.setProperty("--rx", (0.5 - (e.clientY - r.top) / r.height) * 10 + "deg");
+    });
+    box.addEventListener("pointerout", (e) => {
+      const t = e.target.closest && e.target.closest("button.tile");
+      if (t && !t.contains(e.relatedTarget)) { t.style.removeProperty("--rx"); t.style.removeProperty("--ry"); }
+    });
+  });
+  // stop the page itself zooming when a card is tapped while scrolling (iPhone Safari pinch / double-tap zoom)
+  // scroll progress line
+  const scrollBarEl = $("scrollbar");
+  let scrollTick = false;
+  function onScroll() {
+    if (scrollTick) return;
+    scrollTick = true;
+    requestAnimationFrame(() => {
+      scrollTick = false;
+      const h = document.documentElement.scrollHeight - window.innerHeight, y = window.scrollY;
+      scrollBarEl.style.transform = `scaleX(${h > 0 ? Math.min(1, y / h) : 0})`;
+    });
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  onScroll();
+
+  // Space bar = play / pause (not while typing, or when a button, song row or dialog already uses Space)
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" && e.key !== " ") return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const t = e.target;
+    if (t && t.closest) {
+      if (t.closest("textarea, select, button, a, [contenteditable=true], .track, .gcard, .rcard")) return;
+      if (t.closest("input") && t.type !== "range") return;
+    }
+    if (dlgIsOpen() || $("pl-sheet").classList.contains("open")) return;
+    e.preventDefault();                       // stops the page from scrolling down
+    $("play-btn").click();
+  });
+
+  // Play/Pause and Save Offline buttons inside the Now playing card: they press the player bar's buttons and copy
+  // their look (icon, label, "Saving 45%", "Saved"), so both places always agree.
+  (function () {
+    const sp = $("stage-play"), sd = $("stage-dl"), pb = $("play-btn"), db = $("dl-btn");
+    if (!sp || !sd || !pb || !db) return;
+    sp.onclick = () => pb.click();
+    sd.onclick = () => db.click();
+    const syncPlay = () => { sp.innerHTML = pb.innerHTML; sp.setAttribute("aria-label", pb.getAttribute("aria-label") || "Play"); };
+    const syncDl = () => {
+      sd.innerHTML = db.innerHTML.replace(/ Offline$/, " Save Offline");
+      sd.disabled = db.disabled;
+      sd.classList.toggle("on", db.classList.contains("on"));
+      sd.title = db.title;
+      sd.toggleAttribute("data-busy", !!db.dataset.busy);
+      if (db.dataset.busy) sd.setAttribute("aria-busy", "true"); else sd.removeAttribute("aria-busy");
+    };
+    const opts = { childList: true, subtree: true, characterData: true, attributes: true };
+    new MutationObserver(syncPlay).observe(pb, opts);
+    new MutationObserver(syncDl).observe(db, opts);
+    syncPlay(); syncDl();
+  })();
+
+  // ---------- Online / offline awareness + service worker ----------
+  // header badge: "Offline mode" while there is no internet
+  function paintOffline() {
+    const off = !navigator.onLine;
+    document.body.classList.toggle("is-offline", off);
+    $("offline-badge").hidden = !off;
+  }
+  window.addEventListener("offline", () => { paintOffline(); toast("You're offline. Open Offline Songs to play your saved songs."); });
+  window.addEventListener("online", () => { paintOffline(); toast("Back online."); });
+  paintOffline();
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+  }
+
+  // "Download App": not needed inside the installed app, and an APK cannot be installed on iPhone/iPad
+  (function () {
+    const a = $("app-dl"); if (!a) return;
+    const installed = (window.matchMedia && (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches))
+      || navigator.standalone || document.referrer.indexOf("android-app://app.web.abdulltune") === 0;   // only our own app, not WhatsApp or other apps
+    if (APK_URL) { a.href = APK_URL; a.removeAttribute("download"); a.rel = "noopener"; }   // link to the file on GitHub
+    else a.hidden = true;                                                                    // no link set yet: hide the button instead of showing a broken one
+    if (installed || IS_IOS) a.hidden = true;
+  })();
+
+  // ---------- Remember the last song: it is still on the stage when the site is opened again ----------
+  const LAST_KEY = "abdulltune_last";
+  let lastSaveAt = 0;
+  function saveLastPos(force) {
+    const it = queue[qIndex];
+    if (!it || msSwitching || !audioEl.getAttribute("src")) return;
+    const n = Date.now();
+    if (!force && n - lastSaveAt < 3000) return;
+    lastSaveAt = n;
+    try { localStorage.setItem(LAST_KEY, JSON.stringify({ id: it.id, t: audioEl.ended ? 0 : (audioEl.currentTime || 0) })); } catch (e) {}
+  }
+  audioEl.addEventListener("timeupdate", () => saveLastPos(false));
+  audioEl.addEventListener("pause", () => saveLastPos(true));
+  window.addEventListener("pagehide", () => saveLastPos(true));
+
+  // shows the last played song on the Now playing card and player bar (paused: nothing starts by itself)
+  async function restoreLast() {
+    const list = getRecent(), first = list[0];
+    if (!first || queue.length || audioEl.getAttribute("src")) return;
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LAST_KEY)); } catch (e) {}
+    const items = [];
+    for (const r of list) {
+      if (r.offline) {
+        if (r !== first) continue;                       // only the last song is read from offline storage
+        let rec = null;
+        try { rec = await getOfflineOne(r.id); } catch (e) {}
+        if (rec) items.push({ id: rec.id, title: rec.title, artist: rec.artist, offline: true, rec, art: offlineArt(rec) });
+      } else {
+        items.push(normOnline({ id: r.id, title: r.title, user: { name: r.artist }, artwork: { "480x480": r.art }, duration: r.duration, previewUrl: r.pv || undefined }));
+      }
+    }
+    if (queue.length || audioEl.getAttribute("src")) return;   // the person already started something else
+    const idx = items.findIndex((x) => x.id === first.id);
+    if (idx < 0) return;
+    queue = items; qIndex = idx;
+    const it = items[idx];
+    showStage(it.title, it.offline ? `${it.artist} · Offline` : it.artist, it.art, it.id);
+    nowPlayingEl.textContent = it.offline ? `${it.title} [Offline]` : `${it.title} — ${it.artist}`;
+    if (saved && String(saved.id) === String(it.id) && saved.t > 1) {
+      pendingSeek = { id: it.id, t: saved.t };
+      $("t-cur").textContent = fmt(saved.t);
+      if (it.duration) {
+        const pc = Math.min(100, (saved.t / it.duration) * 100);
+        $("t-dur").textContent = fmt(it.duration);
+        $("seek").value = pc; $("seek").style.setProperty("--p", pc + "%");
+      }
+    }
+    updateDlBtn();
+  }
+  restoreLast();
+
+  refreshOfflineCount();
+  if (navigator.onLine) loadTrending(); else renderOfflineList();
+</script>
+</body>
+</html>
