@@ -524,7 +524,6 @@
   /* "Offline mode" badge in the header (shown only when there is no internet) */
   .offline-badge{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.3px;white-space:nowrap;
     color:var(--amber);background:#ffb3471f;border:1px solid #ffb34766;animation:rise .4s both}
-  .offline-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 0 #ffb347aa;animation:offdot 1.8s ease-out infinite}
   @keyframes offdot{to{box-shadow:0 0 0 8px #ffb34700}}
   body.is-offline .dl-app{display:none}
   @media(max-width:420px){.offline-badge{padding:6px 10px;font-size:11px}}
@@ -694,6 +693,16 @@
     .tiles{grid-template-columns:1fr 1fr}
     .actions button{padding:10px 8px;font-size:13px}
   }
+
+  /* ---------- YouTube / Spotify buttons after the Songs / Playlists buttons ---------- */
+  .chips a{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 14px;border-radius:999px;
+    background:var(--card2);color:var(--text);border:1px solid var(--line);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;
+    -webkit-user-select:none;user-select:none;transition:transform .15s,border-color .25s,box-shadow .2s}
+  .chips a svg{width:18px;height:18px;flex:none}
+  .chips a:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+  @media(hover:hover){.chips a:hover{transform:translateY(-2px);border-color:var(--pink);box-shadow:0 8px 20px #0006}}
+  .chips a:active{transform:scale(.96)}
+  @media(max-width:600px){.chips a{min-height:40px}}
 </style>
 </head>
 <body>
@@ -2089,6 +2098,24 @@
     "Remix": '<path d="M3 7h4c4 0 6 10 10 10h4M3 17h4c1.6 0 2.8-1.3 3.8-3M14 10c1-1.7 2.2-3 3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>',
     "R&B": '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-2.7A4.5 4.5 0 0120 9c0 6-8 11-8 11z"/>'
   };
+  // YouTube and Spotify buttons shown after the Songs / Playlists buttons in search results. By default they open that singer's songs and playlists via search.
+  // To open an exact channel / artist page instead, add it here, e.g.  "Karan Aujla": { yt: "https://www.youtube.com/@KaranAujla", sp: "https://open.spotify.com/artist/..." }
+  const ARTIST_LINKS = {};
+  const IC_YT = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4.5" fill="#ff0033"/><path d="M10 9l5 3-5 3z" fill="#fff"/></svg>';
+  const IC_SP = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1db954"/><path d="M6.6 9.6c3.6-1 7.6-.7 10.8 1M7.2 12.6c3-.8 6.2-.5 8.8.9M7.9 15.4c2.4-.6 4.8-.4 6.8.7" fill="none" stroke="#0d0a12" stroke-width="1.7" stroke-linecap="round"/></svg>';
+  function artistLinks(name) {
+    const o = ARTIST_LINKS[name] || {};
+    const yt = o.yt || "https://www.youtube.com/results?search_query=" + encodeURIComponent(name + " songs");
+    const sp = o.sp || "https://open.spotify.com/search/" + encodeURIComponent(name);
+    return [["YouTube", yt, IC_YT], ["Spotify", sp, IC_SP]].map(([label, href, icon]) => {
+      const a = document.createElement("a");
+      a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.setAttribute("aria-label", `${name} on ${label}`);
+      a.title = `${name} on ${label}`;
+      a.innerHTML = icon + "<span>" + label + "</span>";
+      return a;
+    });
+  }
   const GENRES = ["Punjabi", "Hip Hop", "Lofi", "Pop", "Rock", "Bollywood", "Sufi", "EDM", "Chill", "Remix", "R&B"];
   function buildTiles(boxId, names, withAvatar) {
     names.forEach((name, i) => {
@@ -2229,7 +2256,8 @@
       ["playlists", "Playlists", d.playlists, d.ready]]
       // once we know the artist has no albums, the Albums button is removed
       .filter(([k, , arr, known]) => !(k === "albums" && known && !arr.length));
-    setChips(tabs.map(([k, label, arr, known]) => chip(arr && known ? `${label} (${arr.length})` : label, k === tab, () => showSearchTab(k), true)));
+    setChips(tabs.map(([k, label, arr, known]) => chip(arr && known ? `${label} (${arr.length})` : label, k === tab, () => showSearchTab(k), true))
+      .concat(artistLinks(d.linkName || d.q))); // YouTube and Spotify come after the tabs
   }
 
   function showSearchTab(tab) {
@@ -2375,6 +2403,8 @@
       d.songsNote = `Matches for "${q}", then more songs by ${who}`;
     }
     else d.restPaths = ["ititle:" + q];                             // a song name: look it up on Apple and add that singer's other songs
+    // singer used by the YouTube / Spotify buttons (falls back to the search text)
+    d.linkName = ARTISTS.find((a) => nameWords(a).join(" ") === qw2.join(" ")) || (artist ? artist.name : who) || q;
     showSearchTab("songs");
 
     // the magnifier turns into a spinner until everything has loaded
