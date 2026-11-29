@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="loading" style="background:#0d0a12">
+<html lang="en" class="loading">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -578,6 +578,17 @@
   }
   /* ---------- Small and sideways screens (checked at 280px to 1920px) ---------- */
   /* phones held sideways: the player bar uses the whole width and every button stays on screen */
+  @media(max-height:640px) and (orientation:landscape) and (min-width:700px){
+    .player-bar{max-width:none;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));gap:6px 8px}
+    .player-bar .mini{width:38px;height:38px}
+    .player-bar .ic{width:38px;height:38px}
+    .player-bar .ic.big{width:46px;height:46px}
+    .player-bar .ic.wide{width:auto;padding:0 10px}
+    .player-bar #dl-btn.ic.wide{height:38px;padding:0 10px}
+    .ctrl{flex:none;gap:6px}
+    .seek{flex:1 1 0;min-width:70px;gap:6px}
+    #now-playing{min-width:0}
+  }
   @media(max-height:480px) and (orientation:landscape){
     .player-bar{max-width:none;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));gap:6px 8px}
     .player-bar .mini{width:38px;height:38px}
@@ -627,6 +638,7 @@
     background:linear-gradient(135deg,var(--pink),var(--amber))}
   /* ---------- Loading screen: logo + "Resources loading" bar ---------- */
   html.loading,html.loading body{overflow:hidden}
+  html.loading{background:#0d0a12}   /* dark only while the loading screen shows; afterwards the page background spreads over the whole window as before */
   #splash{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
     padding:env(safe-area-inset-top,0px) 24px env(safe-area-inset-bottom,0px);background:#0d0a12;
     background-image:radial-gradient(60% 40% at 50% 38%,#ff4d8d26,transparent 70%),radial-gradient(50% 35% at 70% 70%,#ffb34722,transparent 70%);
@@ -640,6 +652,21 @@
   .splash-text{font-size:13px;color:#a79bc0;letter-spacing:.3px;font-variant-numeric:tabular-nums}
   @keyframes splashpulse{50%{transform:scale(1.06)}}
   @media(prefers-reduced-motion:reduce){.splash-logo{animation:none}#splash,.splash-bar i{transition:none}}
+  /* TVs and very large monitors: everything is scaled up instead of staying a small column */
+  @media(min-width:2200px){html{zoom:1.4}}
+  @media(min-width:3000px){html{zoom:1.9}}
+
+  /* ---------- Extra device-friendly touches ---------- */
+  /* installed app: pulling down at the top (or scrolling up past it) must not reload the page */
+  html,body{overscroll-behavior-y:none;overscroll-behavior:none}
+  .sheet .box{max-height:min(70vh,560px);max-height:min(70dvh,560px);overscroll-behavior:contain}
+  .track .left{flex:1 1 0;min-width:0}
+  .meta span{display:block;overflow:hidden;text-overflow:ellipsis}
+  .info .title,.info .artist{overflow-wrap:anywhere}
+  .player-bar{max-width:min(760px,calc(100vw - 16px))}
+  .recent,.chips{-webkit-overflow-scrolling:touch}
+  @media(max-width:600px){.track .left{flex:1 1 100%}}
+  @media(min-width:2200px){.player-bar{max-width:1000px}}
 </style>
 </head>
 <body>
@@ -654,6 +681,17 @@
    Milestones push the bar forward (page parsed, files loaded, songs shown); between them it creeps so it never looks frozen. */
 (function () {
   var sp = document.getElementById("splash"); if (!sp) return;
+  // The loading screen is only for the installed app. In a normal browser tab (the website) it is removed at once.
+  var isApp = false;
+  try {
+    isApp = (window.matchMedia && (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || matchMedia("(display-mode: minimal-ui)").matches))
+      || navigator.standalone === true || document.referrer.indexOf("android-app://") === 0;
+  } catch (e) {}
+  if (!isApp) {
+    document.documentElement.classList.remove("loading");
+    if (sp.parentNode) sp.parentNode.removeChild(sp);
+    return;
+  }
   var fill = document.getElementById("splash-fill"), txt = document.getElementById("splash-text"), bar = document.getElementById("splash-bar");
   var shown = 0, target = 8, finishing = false, ended = false, t0 = Date.now();
   function paint() {
@@ -1283,7 +1321,7 @@
   audioEl.addEventListener("error", () => {
     const src = audioEl.getAttribute("src");
     if (!src) return;
-    if (/^(blob|data):/.test(src)) { toast("Couldn't play this saved song."); return; }
+    if (/^(blob|data):/.test(src)) { if (!skipBroken("Couldn't play this song. Skipping to the next one.")) toast("Couldn't play this saved song."); return; }
     if (!corsFallbackUsed && !ac && audioEl.hasAttribute("crossorigin")) {
       corsFallbackUsed = true;
       audioEl.removeAttribute("crossorigin");
@@ -1292,8 +1330,19 @@
       return;
     }
     if (navigator.onLine && blobFallback()) return;   // Safari is strict about streams: try playing a downloaded copy instead
-    toast(navigator.onLine ? "Couldn't play this track. Try another one." : "You're offline. Saved songs still work.");
+    if (!navigator.onLine) { toast("You're offline. Saved songs still work."); return; }
+    if (!skipBroken("Couldn't play this track. Skipping to the next one.")) toast("Couldn't play this track. Try another one.");
   });
+  // A song that cannot play must not stop the music: move on to the next one (gives up after 5 failures in a row)
+  let failStreak = 0;
+  audioEl.addEventListener("playing", () => { failStreak = 0; });
+  function skipBroken(msg) {
+    if (queue.length < 2 || failStreak >= 5) return false;
+    failStreak++;
+    toast(msg);
+    setTimeout(() => step(1, true), 400);
+    return true;
+  }
   // Last resort when the phone refuses to stream a song directly: download it, then play that copy (works with the equalizer too).
   let blobTriedFor = null;
   function blobFallback() {
@@ -1314,7 +1363,7 @@
         audioEl.src = currentObjectUrl;
         audioEl.play().catch(() => {});
       } catch (e) {
-        if (queue[qIndex] === it) toast("Couldn't play this track. Try another one.");
+        if (queue[qIndex] === it && !skipBroken("Couldn't play this track. Skipping to the next one.")) toast("Couldn't play this track. Try another one.");
       }
     })();
     return true;
@@ -1334,7 +1383,7 @@
     qIndex = i;
     let url = it.url;
     if (currentObjectUrl) { URL.revokeObjectURL(currentObjectUrl); currentObjectUrl = null; }
-    if (it.offline) {
+    if (it.offline || (it.rec && it.rec.blob)) {
       currentObjectUrl = URL.createObjectURL(it.rec.blob);
       url = currentObjectUrl;
     }
@@ -1345,6 +1394,7 @@
     showStage(it.title, it.offline ? `${it.artist} · Offline` : it.artist, it.art, it.id);
     updateDlBtn();
     addRecent(it);
+    if (!shuffleOn && repeatMode !== 1 && i >= queue.length - 2) extendQueue();   // the list is nearly finished: line up more songs now
     msSwitching = true; msStale = true;
     audioEl.src = url;
     // the restored last song continues from where it stopped (only the first time it is played)
@@ -1359,6 +1409,37 @@
     setMsState("playing");    // keep the lock-screen card alive while the next song loads
   }
   let shuffleRef = null, shuffleSeen = new Set();
+  // ---------- Keep the music going: when the list is about to run out, add more songs to the queue ----------
+  let extendingFor = null;
+  async function extendQueue() {
+    const q = queue, cur = q[qIndex];
+    if (!q.length || extendingFor === q || repeatMode === 1 || !navigator.onLine) return 0;
+    if (cur && cur.offline) return 0;                                  // playing the offline library: no online songs mixed in
+    extendingFor = q;
+    let more = [];
+    try {
+      // 1) the list on screen has another page: use it (the list on screen grows too)
+      const last = q[q.length - 1], shown = viewItems[viewItems.length - 1];
+      if (pager && !pager.done && !pager.failed && last && shown && last.id === shown.id) {
+        const before = viewItems.length;
+        if (!pager.loading) loadMore(false);
+        for (let i = 0; i < 40 && viewItems.length === before && !pager.done && !pager.failed; i++) await new Promise((r) => setTimeout(r, 250));
+        if (viewItems.length > before) more = viewItems.slice(before);
+      }
+      // 2) otherwise: more trending songs the person has not heard in this queue
+      if (!more.length) {
+        const lists = await Promise.all(PUNJABI_TRENDING.map((n) => trendingFor(n).catch(() => [])));
+        const have = new Set(q.map((x) => x.id));
+        const mixed = [];
+        for (let i = 0; i < 6; i++) lists.forEach((l) => { const t = l[i]; if (t && !have.has(t.id)) { have.add(t.id); mixed.push(t); } });
+        more = mixed.map(normOnline);
+      }
+    } catch (e) { more = []; }
+    if (!more.length || queue !== q) { if (queue === q) extendingFor = null; return 0; }
+    q.push(...more);
+    return more.length;
+  }
+
   function step(dir, auto) {
     if (!queue.length) return;
     if (shuffleOn && queue.length > 1) {
@@ -1368,7 +1449,7 @@
       let pool = [];
       queue.forEach((q, i) => { if (i !== qIndex && !shuffleSeen.has(q.id)) pool.push(i); });
       if (!pool.length) {
-        if (auto && repeatMode === 0) return; // everything has played: stop
+        if (auto && repeatMode === 0) { extendQueue().then((n) => { if (n) step(dir, auto); }); return; }   // everything has played: bring more songs
         shuffleSeen = new Set(queue[qIndex] ? [queue[qIndex].id] : []);
         queue.forEach((q, i) => { if (i !== qIndex) pool.push(i); });
       }
@@ -1376,7 +1457,7 @@
     }
     let n = qIndex + dir;
     if (n >= queue.length || n < 0) {
-      if (auto && repeatMode === 0) return;
+      if (auto && repeatMode === 0) { extendQueue().then((k) => { if (k) step(dir, auto); }); return; }   // end of the list: bring more songs
       n = (n + queue.length) % queue.length;
     }
     playIndex(n);
@@ -1437,6 +1518,15 @@
   };
   audioEl.addEventListener("play", () => { $("play-btn").innerHTML = ICON_PAUSE; $("play-btn").setAttribute("aria-label", "Pause"); });
   audioEl.addEventListener("pause", () => { $("play-btn").innerHTML = ICON_PLAY; $("play-btn").setAttribute("aria-label", "Play"); });
+  let endedFor = null;
+  audioEl.addEventListener("timeupdate", () => {   // safety net: some phones skip the "ended" event, so move on when the song is at its very end
+    const d = audioEl.duration;
+    if (isFinite(d) && d > 1 && audioEl.currentTime >= d - 0.15 && endedFor !== audioEl.src && !audioEl.paused) {
+      endedFor = audioEl.src;
+      setTimeout(() => { if (audioEl.ended || (isFinite(audioEl.duration) && audioEl.currentTime >= audioEl.duration - 0.3)) audioEl.dispatchEvent(new Event("ended")); }, 600);
+    }
+  });
+  audioEl.addEventListener("emptied", () => { endedFor = null; });
   audioEl.addEventListener("ended", () => { if (repeatMode === 2) { audioEl.currentTime = 0; audioEl.play().catch(() => {}); } else step(1, true); });
   audioEl.addEventListener("loadedmetadata", () => ($("t-dur").textContent = fmt(audioEl.duration)));
   audioEl.addEventListener("timeupdate", () => {
@@ -1480,6 +1570,34 @@
   const playable = (t) => !!t && !t.is_delete && !t.is_unlisted && t.is_streamable !== false && !(t.access && t.access.stream === false);
   let view = "songs";
   let viewItems = []; // what the list on screen shows (the playing queue is separate)
+
+  // ---- offline songs can be favorited and put in playlists too ----
+  // a small track record (the same shape as online songs) so Favorites and Playlists can keep an offline song
+  const offlineTrack = (it) => ({ id: it.id, title: it.title, user: { name: it.artist }, artwork: {} });
+  // the saved picture, shrunk to a tiny image kept inside the favorite / playlist entry (so it still shows offline)
+  const thumbCache = new Map();
+  function offlineThumb(it) {
+    if (thumbCache.has(it.id)) return Promise.resolve(thumbCache.get(it.id));
+    if (!it.art) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const S = 160, c = document.createElement("canvas"); c.width = c.height = S;
+          const m = Math.min(img.naturalWidth, img.naturalHeight);
+          c.getContext("2d").drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, S, S);
+          const d = c.toDataURL("image/jpeg", 0.75); thumbCache.set(it.id, d); resolve(d);
+        } catch (e) { resolve(null); }
+      };
+      img.onerror = () => resolve(null);
+      img.src = it.art;
+    });
+  }
+  async function offlineTrackWithArt(it) {
+    const tr = offlineTrack(it), th = await offlineThumb(it);
+    if (th) tr.artwork = { "480x480": th };
+    return tr;
+  }
 
   function renderList(items, emptyMsg, opts = {}) {
     const base = opts.append ? viewItems.length : 0;
@@ -1576,7 +1694,7 @@
         addBtn.setAttribute("aria-label", `Add to playlist: ${it.title}`);
         addBtn.onclick = () => openPlSheet(it.track, addBtn);
         actions.append(addBtn, heart, saveBtn);
-        if (!it.preview) rowSaves.push([it.id, saveBtn]);
+        if (!it.preview) rowSaves.push([it.id, saveBtn, it]);
         if (opts.remove) {
           const rm = document.createElement("button");
           rm.className = "secondary";
@@ -1591,7 +1709,30 @@
         removeBtn.textContent = "Remove";
         removeBtn.setAttribute("aria-label", `Remove saved song: ${it.title}`);
         removeBtn.onclick = () => deleteOfflineTrack(it.id);
-        actions.appendChild(removeBtn);
+
+        const heart = document.createElement("button");
+        const setHeart = (on) => {
+          heart.classList.toggle("on", on);
+          heart.innerHTML = on ? "&#9829;" : "&#9825;";
+          heart.setAttribute("aria-pressed", String(on));
+        };
+        heart.className = "secondary heart";
+        heart.title = "Favorite";
+        heart.setAttribute("aria-label", `Favorite: ${it.title}`);
+        setHeart(isFav(it.id));
+        heart.onclick = async () => {
+          const tr = await offlineTrackWithArt(it);
+          const on = toggleFav(tr);
+          setHeart(on);
+          if (on) { popEl(heart); burst(heart); }
+        };
+        const addBtn = document.createElement("button");
+        addBtn.className = "secondary heart";
+        addBtn.textContent = "+";
+        addBtn.title = "Add to playlist";
+        addBtn.setAttribute("aria-label", `Add to playlist: ${it.title}`);
+        addBtn.onclick = async () => openPlSheet(await offlineTrackWithArt(it), addBtn);
+        actions.append(addBtn, heart, removeBtn);
       }
       row.append(left, actions);
       // tapping anywhere on the song box plays it (the buttons keep their own jobs)
@@ -1605,7 +1746,12 @@
     // songs that are already saved on this device show "Saved" right away
     if (rowSaves.length) getOfflineIds().then((ids) => {
       const have = new Set(ids.map(String));
-      rowSaves.forEach(([id, b]) => { if (have.has(String(id)) && !b.dataset.busy && document.contains(b)) markSaved(b); });
+      rowSaves.forEach(([id, b, item]) => {
+        if (!have.has(String(id))) return;
+        if (!b.dataset.busy && document.contains(b)) markSaved(b);
+        // a favorite / playlist / search song that is also saved on this phone plays from the saved copy (works without internet)
+        if (item && !item.rec) getOfflineOne(id).then((rec) => { if (rec && rec.blob) item.rec = rec; }).catch(() => {});
+      });
     }).catch(() => {});
   }
 
@@ -1652,7 +1798,7 @@
   // artist's id is found first and then every album of that artist is read, which gives the whole catalog.
   async function itunesJson(url) {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 12000);
+    const timer = setTimeout(() => ctl.abort(), 20000);    // phones on slow networks need more than 12 seconds
     try {
       const r = await fetch(url, { signal: ctl.signal });
       if (!r.ok) throw new Error("itunes");
@@ -1670,7 +1816,8 @@
       out.push({ id: "it" + x.trackId, title: x.trackName, user: { name: x.artistName },
         artwork: { "480x480": (x.artworkUrl100 || "").replace("100x100", "480x480") }, previewUrl: x.previewUrl });
     };
-    const hits = await itunesJson(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&attribute=artistTerm&limit=200`);
+    const hitsUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&attribute=artistTerm&limit=200`;
+    const hits = await itunesJson(hitsUrl).catch(() => itunesJson(hitsUrl));   // one retry: a slow phone connection often fails the first time
     hits.forEach((x) => add(x, false));
     // the artist's id: the one that appears most among the songs whose artist name matches
     const counts = {};
@@ -1690,7 +1837,27 @@
         await Promise.all(Array.from({ length: 6 }, worker));
       } catch (e) {}
     }
-    return await withFullVersions(out, term);
+    // Looking for full versions on Audius can take very long on a phone, so previews are shown after at most 5 seconds;
+    // full versions found later still replace previews on the pages that are loaded afterwards.
+    await Promise.race([withFullVersions(out, term).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
+    return out;
+  }
+
+  // The person typed a song name (maybe with the singer): find that song on Apple, then add the other songs of its singer.
+  async function itunesByTitle(q) {
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=25`;
+    const hits = (await itunesJson(url).catch(() => itunesJson(url))).filter((x) => x.previewUrl && x.trackName);
+    const mk = (x) => ({ id: "it" + x.trackId, title: x.trackName, user: { name: x.artistName },
+      artwork: { "480x480": (x.artworkUrl100 || "").replace("100x100", "480x480") }, previewUrl: x.previewUrl });
+    const out = hits.slice(0, 10).map(mk);
+    if (hits[0]) {                                             // the singer of the best match: add their other songs too
+      try {
+        const more = await itunesSongs(hits[0].artistName);
+        const have = new Set(out.map((t) => t.id));
+        more.forEach((t) => { if (!have.has(t.id)) { have.add(t.id); out.push(t); } });
+      } catch (e) {}
+    }
+    return out;
   }
 
   // For every Apple song title, look for a FULL version on Audius (any uploader) and use it instead of the 30s preview.
@@ -1729,10 +1896,10 @@
         ? Promise.all(p.extraPaths.map((x) => api(`${x}${x.includes("?") ? "&" : "?"}limit=100`).catch(() => [])))
             .then((lists) => { pre = [].concat(...lists); })
         : Promise.resolve();
-      const isIt = p.path.indexOf("itunes:") === 0;
+      const isIt = /^(itunes|ititle):/.test(p.path);
       try {
         if (isIt) {
-          if (!p.itAll) { p.itAll = await itunesSongs(p.path.slice(7)).catch(() => []); p.itPos = 0; }   // a failed iTunes request just adds nothing
+          if (!p.itAll) { p.itAll = await (p.path.indexOf("ititle:") === 0 ? itunesByTitle(p.path.slice(7)) : itunesSongs(p.path.slice(7))).catch(() => []); p.itPos = 0; }   // a failed iTunes request just adds nothing
           data = p.itAll.slice(p.itPos, p.itPos + PAGE); p.itPos += PAGE;
         } else data = await api(`${p.path}${p.path.includes("?") ? "&" : "?"}limit=${PAGE}&offset=${p.offset}`);
         await loadPre;
@@ -2149,6 +2316,11 @@
     d.keep = (t) => allWords((t.title || "") + " " + (t.user?.name || "") + " " + (t.tags || ""));
     const itunes = "itunes:" + q;                                  // every song of the artist as 30-second previews
     const isTileArtist = ARTISTS.some((a) => nameWords(a).join(" ") === qw2.join(" "));
+    // the singer's name may be inside a longer search ("sidhu moose wala 295"): then the song is searched first, followed by the singer's other songs
+    const inQ = (name) => { const w = nameWords(name); return w.length && w.every((x) => qw2.includes(x)); };
+    const whoUser = artist ? null : users.filter((u) => (u.track_count || 0) > 0 && inQ(u.name) && (u.is_verified || (u.follower_count || 0) >= 500))
+      .sort((x, y) => (y.follower_count || 0) - (x.follower_count || 0))[0];
+    const who = artist ? null : (whoUser ? whoUser.name : ARTISTS.find(inQ));
     if (artist) {
       d.songsPath = `/users/${artist.id}/tracks`;                  // the artist's own songs ...
       d.extraPaths = named.concat(aboutLists);                      // ... plus every playlist named after the artist ...
@@ -2163,6 +2335,13 @@
       d.songsNote = `Songs from the playlist "${namedLists[0].playlist_name}"`;
     }
     else if (isTileArtist) d.restPaths = [itunes];                 // artist card with no Audius account: previews only
+    else if (who) {
+      const wu = whoUser || pickArtist(users, who);
+      d.songsPath = generalSearch;                                  // the searched song ...
+      d.restPaths = (wu ? [`/users/${wu.id}/tracks`] : []).concat("itunes:" + who);   // ... then more songs of that singer
+      d.songsNote = `Matches for "${q}", then more songs by ${who}`;
+    }
+    else d.restPaths = ["ititle:" + q];                             // a song name: look it up on Apple and add that singer's other songs
     showSearchTab("songs");
 
     // the magnifier turns into a spinner until everything has loaded
