@@ -66,6 +66,21 @@
   .gcard{cursor:pointer;opacity:0;animation:rise .5s forwards;transition:transform .2s;border-radius:14px;min-width:0}
   .gcard.round .cover{border-radius:50%}
   .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+  /* delete button under each playlist card: the bin shakes, and the lid opens on hover or tap */
+  .plwrap{min-width:0;align-self:start;display:flex;flex-direction:column;gap:8px}
+  button.pldel{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:38px;padding:0 10px;font-size:13px;border-radius:999px;background:#ff4d4d1f;color:#ff8a8a;border:1px solid #ff4d4d66;transition:background .2s,color .2s,transform .15s}
+  button.pldel .lid{transform-box:fill-box;transform-origin:left bottom;transition:transform .25s}
+  button.pldel .i{animation:binshake 3s ease-in-out infinite}
+  button.pldel:hover,button.pldel:focus-visible,button.pldel:active{background:#c92a2f;color:#fff;box-shadow:0 8px 20px #e5383b55}
+  button.pldel:hover .lid,button.pldel:focus-visible .lid,button.pldel:active .lid{transform:rotate(-24deg)}
+  @keyframes binshake{0%,70%,100%{rotate:0deg}76%{rotate:-14deg}82%{rotate:12deg}88%{rotate:-8deg}94%{rotate:5deg}}
+  @media(prefers-reduced-motion:reduce){button.pldel .i{animation:none}}
+  /* My Playlists: name on the card picture and song count in a circle, over a dark shade so they stay readable */
+  .gcard.overlay{position:relative;align-self:stretch}
+  .gcard.overlay .t,.gcard.overlay .a{position:absolute;left:0;right:0;margin:0;padding:0 12px;z-index:1;pointer-events:none;text-shadow:0 1px 4px #000}
+  .gcard.overlay .t{bottom:10px;font-size:12px;color:#fff}
+  .gcard.overlay .a{top:8px;right:8px;left:auto;min-width:28px;height:28px;padding:0 6px;border-radius:999px;display:grid;place-items:center;background:#000c;border:1px solid #ffffff66;color:#fff;font-size:12px;font-weight:700;text-shadow:none}
+  .gcard.overlay .cover::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#000000e6);pointer-events:none}
   .chips button.active{color:var(--pink);border-color:var(--pink)}
   .track{cursor:pointer}
   .track:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
@@ -131,9 +146,9 @@
   .fname span{background:linear-gradient(135deg,var(--pink),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
   .byline{font-size:14px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);white-space:nowrap;transition:color .25s,letter-spacing .3s}
   .emptybox .retry{margin:12px auto 0}
-  .list-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:28px 0 14px}
+  .list-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin:28px 0 14px}
   .list-head h3{margin:0;min-width:0;overflow-wrap:anywhere}
-  .list-head .chips{margin:0;flex:none}
+  .list-head .chips{margin:0 0 0 auto;max-width:100%;justify-content:flex-end;align-items:center}
   .artists-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
   .artists-head span{color:var(--muted);font-size:13px;white-space:nowrap}
   .foot-note{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 16px;font-size:12px;opacity:.85}
@@ -683,15 +698,9 @@
   .meta .yt-full{display:flex;width:fit-content;margin-top:2px}
   .player-bar .yt-full{order:10;flex:0 0 100%;justify-content:center;min-height:24px}
 
-  /* ---------- Animated buttons inside Playlists (normal button colors) ---------- */
-  .chips button.plbtn,#pl-box button{min-height:50px;padding:12px 24px;font-size:16px;font-weight:700}
-  .chips button.plbtn,#pl-box button.plbtn{position:relative;overflow:hidden;animation:plpulse 2.2s ease-in-out infinite}
-  .chips button.plbtn:nth-child(2){animation-delay:.25s}
-  .chips button.plbtn:nth-child(3){animation-delay:.5s}
-  .chips button.plbtn::after{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;pointer-events:none;
-    background:linear-gradient(100deg,transparent,#ffffff2e,transparent);transform:skewX(-18deg);animation:tileshine 3.5s ease-in-out infinite}
-  /* "scale" keeps the tap and hover effects (which use "transform") working */
-  @keyframes plpulse{50%{scale:1.05}}
+  .list-head .chips a,.list-head .chips button{height:38px;min-height:38px;padding:0 14px;font-size:13px}
+  /* ---------- Heading buttons: normal size; "Play all" and "+ New playlist" use the pink-to-orange color ---------- */
+  .chips button.plbtn{background:linear-gradient(135deg,var(--pink),var(--amber));color:#1a0f1f;border:1px solid transparent;font-weight:700}
 
   /* ---------- Website animations ---------- */
   h1{background:linear-gradient(90deg,var(--text),var(--pink),var(--amber),var(--text));background-size:300% 100%;
@@ -855,8 +864,7 @@
     <button class="navcard" id="offline-tab-btn" type="button"><span class="ni" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Offline</span><small><span id="offline-count">0</span> saved songs</small></button>
   </nav>
 
-  <div class="list-head"><h3 id="list-title" aria-live="polite">Trending Tracks</h3><div class="chips" id="head-actions" hidden></div></div>
-  <div class="chips" id="chips" hidden></div>
+  <div class="list-head"><h3 id="list-title" aria-live="polite">Trending Tracks</h3><div class="chips" id="chips" hidden></div></div>
   <p class="note" id="tab-note" hidden></p>
   <div id="results"></div>
 
@@ -2253,19 +2261,20 @@
   buildTiles("artist-tiles", ARTISTS, true);
   buildTiles("genre-tiles", GENRES, false);
 
-  // ---------- Scroll animation: cards and headings slide and zoom in each time they come into view ----------
+  // ---------- Scroll animation: cards and headings fade in only the first time they come into view ----------
   if ("IntersectionObserver" in window && Element.prototype.animate) {
     const seen = new WeakSet();
     const reveal = new IntersectionObserver((entries) => {
       let n = 0;
       entries.forEach((e) => {
-        if (!e.isIntersecting) { if (!e.intersectionRatio) seen.delete(e.target); return; }
+        if (!e.isIntersecting) return;
         if (seen.has(e.target)) return;
         seen.add(e.target);
+        reveal.unobserve(e.target);   // play once only, not again on every scroll
         if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        // "translate" and "scale" leave the hover effects (which use "transform") working
-        e.target.animate([{ opacity: 0, translate: "0 36px", scale: "0.9" }, { opacity: 1, translate: "0 0", scale: "1" }],
-          { duration: 600, delay: Math.min(n++, 8) * 70, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" });
+        // only the see-through level changes, so nothing jumps or changes size
+        e.target.animate([{ opacity: 0 }, { opacity: 1 }],
+          { duration: 400, delay: Math.min(n++, 8) * 40, easing: "ease-out", fill: "backwards" });
       });
     }, { threshold: [0, 0.12] });
     document.querySelectorAll("button.tile, #artist-tiles, #genre-tiles, h3, .site-footer").forEach((el) => {
@@ -2275,16 +2284,10 @@
 
   // ---------- Search: songs, albums, artists, playlists ----------
   const chipsEl = $("chips");
-  // "Play all" sits on the right of the list heading; every other button stays in the row under it
-  function setChips(nodes) {
-    const headEl = $("head-actions");
-    chipsEl.innerHTML = ""; headEl.innerHTML = "";
-    (nodes || []).forEach((n) => (n.textContent === "Play all" ? headEl : chipsEl).appendChild(n));
-    chipsEl.hidden = !chipsEl.childElementCount; headEl.hidden = !headEl.childElementCount;
-  }
+  function setChips(nodes) { chipsEl.innerHTML = ""; chipsEl.hidden = !nodes; (nodes || []).forEach((n) => chipsEl.appendChild(n)); }
   function chip(label, on, fn, isToggle) {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "secondary small" + (on ? " active" : "") + (/playlist|play all/i.test(label) ? " plbtn" : ""); b.textContent = label; b.onclick = fn;
+    b.type = "button"; b.className = "secondary small" + (on ? " active" : "") + (/play all|new playlist/i.test(label) ? " plbtn" : ""); b.textContent = label; b.onclick = fn;
     if (isToggle) b.setAttribute("aria-pressed", String(!!on));
     return b;
   }
@@ -2638,6 +2641,24 @@
     renderCards(getPls().map((p) => ({ title: p.name, sub: `${p.tracks.length} songs`,
       img: p.tracks[0] ? img480(p.tracks[0].artwork) : null, open: () => openLocalPlaylist(p.name) })),
       ["No Custom Playlists Yet", 'Click "+ New Playlist" or tap "+" on any song card to build your collection.']);
+    // My Playlists only: the name sits on the picture, the song count is in a circle
+    resultsEl.querySelectorAll(".gcard").forEach((c) => {
+      c.classList.add("overlay");
+      const count = c.querySelector(".a"), num = parseInt(count.textContent, 10) || 0;
+      count.textContent = num;                                  // just the number, shown in a circle
+      const name = c.querySelector(".t").textContent;
+      c.setAttribute("aria-label", `${name}, ${num} songs`);
+      // delete button under the card (outside it, so tapping it never opens the playlist)
+      const wrap = document.createElement("div"); wrap.className = "plwrap";
+      const del = document.createElement("button");
+      del.type = "button"; del.className = "pldel"; del.setAttribute("aria-label", `Delete playlist ${name}`);
+      del.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g class="lid"><path d="M4 7h16M9 7V4h6v3"/></g><path d="M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg><span>Delete</span>';
+      del.onclick = async () => {
+        if (!(await askConfirm(`Delete "${name}"?`, "Delete"))) return;
+        setPls(getPls().filter((p) => p.name !== name)); renderMyPlaylists(); toast("Playlist deleted.");
+      };
+      c.before(wrap); wrap.append(c, del);
+    });
   }
 
   function openLocalPlaylist(n) {
@@ -2647,10 +2668,7 @@
     pushDetail();
     view = "plist";
     listTitleEl.textContent = n;
-    setChips([chip("\u2190 Playlists", false, () => goBack(renderMyPlaylists)), chip("Play all", false, playAll),
-      chip("Delete playlist", false, async () => {
-        if (await askConfirm(`Delete "${n}"?`, "Delete")) { setPls(getPls().filter((p) => p.name !== n)); renderMyPlaylists(); }
-      })]);
+    setChips([chip("\u2190 Playlists", false, () => goBack(renderMyPlaylists)), chip("Play all", false, playAll)]);
     renderList(pl.tracks.map(normOnline), ["This playlist is empty", 'Tap "+" on any song card to add it here.'],
       { remove: (it) => {
         const all = getPls();            // always re-read, so other edits are never lost
