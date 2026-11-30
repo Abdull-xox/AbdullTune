@@ -11,7 +11,19 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Abdulltune" />
 <title>Abdulltune | Music Streaming</title>
-<meta name="description" content="Abdulltune: stream songs, build playlists and save tracks for offline listening." />
+<meta name="description" content="Stream trending Punjabi songs, build playlists and listen offline." />
+<meta name="format-detection" content="telephone=no" />
+<!-- link preview for WhatsApp and social media -->
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Abdulltune" />
+<meta property="og:url" content="https://abdulltune.web.app/" />
+<meta property="og:title" content="Abdulltune | Music Streaming" />
+<meta property="og:description" content="Stream trending Punjabi songs, build playlists and listen offline." />
+<meta property="og:image" content="https://abdulltune.web.app/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Abdulltune music streaming" />
+<meta name="twitter:card" content="summary_large_image" />
 <meta name="theme-color" content="#0d0a12" />
 <link rel="icon" href="favicon/favicon.ico" sizes="48x48" />
 <link rel="icon" type="image/svg+xml" href="favicon/favicon.svg" />
@@ -761,6 +773,14 @@
   @media (max-width:700px){
     .list-head h3{flex:0 0 100%}
     .list-head .chips{margin:0;width:100%;justify-content:flex-start}
+  }
+  /* touch screens: every button is at least 44px, so it is easy to tap */
+  @media (pointer:coarse){
+    html body button,html body .chips a,html body .yt-full{min-width:44px!important;min-height:44px!important}
+    html body .sclear{margin-top:-22px;right:2px}
+  }
+  @media (pointer:coarse) and (max-width:480px){   /* narrow phones: icon only, so the song name has room */
+    html body .player-bar #dl-btn.ic.wide{font-size:0;gap:0;padding:0;width:44px;justify-content:center}
   }
 </style>
 </head>
@@ -2933,7 +2953,7 @@
       const cover = document.createElement("div");
       cover.className = "cover";
       cover.innerHTML = LOGO_SVG;
-      if (art) { const img = document.createElement("img"); img.alt = ""; img.onerror = () => img.remove(); img.src = art; cover.appendChild(img); }
+      if (art) { const img = document.createElement("img"); img.alt = ""; img.loading = "lazy"; img.onerror = () => img.remove(); img.src = art; cover.appendChild(img); }
       const t = document.createElement("div"); t.className = "t"; t.textContent = r.title;
       const a = document.createElement("div"); a.className = "a"; a.textContent = r.artist + (r.offline ? " (Offline)" : "");
       card.append(cover, t, a);
@@ -3042,6 +3062,17 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll);
   onScroll();
+
+  // Left / Right arrow = previous / next song (not while typing, on the seek or volume bars, in a popup or on a list item)
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return;
+    const t = e.target;
+    if (t && t.closest && t.closest("input, textarea, select, audio, video, dialog, [contenteditable=true], .sheet, .eq-panel, .recent, .chips, .track, .gcard, .rcard")) return;
+    if (dlgIsOpen() || $("pl-sheet").classList.contains("open")) return;
+    e.preventDefault();
+    $(e.key === "ArrowLeft" ? "prev-btn" : "next-btn").click();
+  });
 
   // Space bar = play / pause (not while typing, or when a button, song row or dialog already uses Space)
   document.addEventListener("keydown", (e) => {
