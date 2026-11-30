@@ -1921,14 +1921,16 @@
       return (await r.json()).results || [];
     } finally { clearTimeout(timer); }
   }
-  async function itunesSongs(term) {
-    const qw = nameWords(term), seen = new Set(), out = [];
+  // The first songs come from ONE request so they show quickly. Albums are read a few at a time,
+  // only when the list reaches its end (out.hasMore / out.next). "out" can be a list that already has songs.
+  async function itunesSongs(term, out = []) {
+    const qw = nameWords(term), seen = new Set(), ids = new Set(out.map((t) => t.id));
     const add = (x, trusted) => {
       if (!x || x.wrapperType === "collection" || x.wrapperType === "artist" || !x.previewUrl || !x.trackName) return;
       const aw = nameWords(x.artistName);
       if (!trusted && qw.length && !qw.every((w) => aw.includes(w))) return;   // search hits: only songs of this artist
       const k = nameWords(x.trackName).join(" ") + "|" + aw.join(" ");
-      if (seen.has(k)) return; seen.add(k);                                      // one entry per song
+      if (seen.has(k) || ids.has("it" + x.trackId)) return; seen.add(k); ids.add("it" + x.trackId);   // one entry per song
       out.push({ id: "it" + x.trackId, title: x.trackName, user: { name: x.artistName },
         artwork: { "480x480": (x.artworkUrl100 || "").replace("100x100", "480x480") }, previewUrl: x.previewUrl });
     };
@@ -1939,26 +1941,25 @@
     const counts = {};
     hits.forEach((x) => { if (x.artistId && qw.every((w) => nameWords(x.artistName).includes(w))) counts[x.artistId] = (counts[x.artistId] || 0) + 1; });
     const artistId = Object.keys(counts).sort((p, q) => counts[q] - counts[p])[0];
-    if (artistId) {
-      try {
-        const albums = (await itunesJson(`https://itunes.apple.com/lookup?id=${artistId}&entity=album&limit=200`))
-          .filter((x) => x.wrapperType === "collection" && x.collectionId).slice(0, 80);
-        let next = 0;
-        const worker = async () => {
-          while (next < albums.length) {
-            const al = albums[next++];
-            try { (await itunesJson(`https://itunes.apple.com/lookup?id=${al.collectionId}&entity=song&limit=200`)).forEach((x) => add(x, true)); } catch (e) {}
-          }
-        };
-        await Promise.all(Array.from({ length: 6 }, worker));
-      } catch (e) {}
-    }
-    // Looking for full versions on Audius can take very long on a phone, so previews are shown after at most 5 seconds;
-    // full versions found later still replace previews on the pages that are loaded afterwards.
+    // a short wait to swap previews for full Audius songs; whatever is not found in time stays a preview
+    const start = out.length, batch = out.slice(start);
     const token = { stop: false };
-    await Promise.race([withFullVersions(out, term, token).catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
+    await Promise.race([withFullVersions(batch, term, token).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
     token.stop = true;                                         // no more swaps after this point, so the order below stays stable
-    return fullFirst(out);
+    out.splice(start, batch.length, ...fullFirst(batch));
+    let albums = null, nextAlbum = 0;
+    out.hasMore = !!artistId;
+    out.next = async () => {
+      try {
+        if (!albums) albums = (await itunesJson(`https://itunes.apple.com/lookup?id=${artistId}&entity=album&limit=200`))
+          .filter((x) => x.wrapperType === "collection" && x.collectionId).slice(0, 80);
+        const group = albums.slice(nextAlbum, nextAlbum + 3); nextAlbum += group.length;
+        const lists = await Promise.all(group.map((al) => itunesJson(`https://itunes.apple.com/lookup?id=${al.collectionId}&entity=song&limit=200`).catch(() => [])));
+        lists.forEach((l) => l.forEach((x) => add(x, true)));
+        out.hasMore = nextAlbum < albums.length;
+      } catch (e) { out.hasMore = false; }
+    };
+    return out;
   }
 
   // full songs always come before 30-second previews (order inside each group stays the same)
@@ -1972,13 +1973,10 @@
       artwork: { "480x480": (x.artworkUrl100 || "").replace("100x100", "480x480") }, previewUrl: x.previewUrl });
     const out = hits.slice(0, 10).map(mk);
     if (hits[0]) {                                             // the singer of the best match: add their other songs too
-      try {
-        const more = await itunesSongs(hits[0].artistName);
-        const have = new Set(out.map((t) => t.id));
-        more.forEach((t) => { if (!have.has(t.id)) { have.add(t.id); out.push(t); } });
-      } catch (e) {}
+      try { await itunesSongs(hits[0].artistName, out); } catch (e) {}
     }
-    return fullFirst(out);
+    out.splice(0, out.length, ...fullFirst(out));              // same list, full songs first
+    return out;
   }
 
   // For every Apple song title, look for a FULL version on Audius (any uploader) and use it instead of the 30s preview.
@@ -2021,7 +2019,8 @@
       try {
         if (isIt) {
           if (!p.itAll) { p.itAll = await (p.path.indexOf("ititle:") === 0 ? itunesByTitle(p.path.slice(7)) : itunesSongs(p.path.slice(7))).catch(() => []); p.itPos = 0; }   // a failed iTunes request just adds nothing
-          data = p.itAll.slice(p.itPos, p.itPos + PAGE); p.itPos += PAGE;
+          while (p === pager && p.itPos >= p.itAll.length && p.itAll.hasMore) await p.itAll.next();
+          data = p.itAll.slice(p.itPos, p.itPos + PAGE); p.itPos += data.length;
         } else data = await api(`${p.path}${p.path.includes("?") ? "&" : "?"}limit=${PAGE}&offset=${p.offset}`);
         await loadPre;
       }
@@ -2031,7 +2030,7 @@
       const fresh = [];
       const useKeep = p.keep && p.path.indexOf("/tracks/search") === 0;
       pre.concat(data).forEach((t) => { if (playable(t) && !p.seen.has(t.id) && (!useKeep || data.indexOf(t) < 0 || p.keep(t))) { p.seen.add(t.id); fresh.push(t); } });
-      if (isIt ? p.itPos >= p.itAll.length : data.length < PAGE) {   // a short page (or the end of the Apple list) means this source has nothing more ...
+      if (isIt ? p.itPos >= p.itAll.length && !p.itAll.hasMore : data.length < PAGE) {   // a short page (or the end of the Apple list) means this source has nothing more ...
         if (p.rest.length) { p.path = p.rest.shift(); p.offset = 0; if (!fresh.length) again = true; }   // ... so move on to the next one
         else p.done = true;
       }
