@@ -753,6 +753,15 @@
     .player-bar #dl-btn.ic.wide{width:36px;padding:0}
     .player-bar .ctrl{gap:4px}
   }
+  /* phones: the search buttons (3 or more) sit under the heading, lined up on the left */
+  @media (max-width:700px){
+    .list-head .chips:has(> :nth-child(3)){width:100%;margin:0;justify-content:flex-start}
+  }
+  /* phones: the heading buttons go under the heading, on the left */
+  @media (max-width:700px){
+    .list-head h3{flex:0 0 100%}
+    .list-head .chips{margin:0;width:100%;justify-content:flex-start}
+  }
 </style>
 </head>
 <body>
@@ -1886,6 +1895,7 @@
     if (seq !== viewSeq) return;
     renderList(saved.map((r) => ({ id: r.id, title: r.title, artist: r.artist, offline: true, rec: r, art: offlineArt(r) })),
       ["No offline songs yet", "Tap Save Offline on any song to listen without internet."]);
+    setChips(viewItems.length ? [chip("Play all", false, playAll)] : null);
   }
 
   function renderFavorites() {
@@ -1894,6 +1904,7 @@
     setChips(null);
     listTitleEl.textContent = "Favorites";
     renderList(getFavs().map(normOnline), ["No favorites yet", "Tap the heart on any song to add it to your favorites."]);
+    setChips(viewItems.length ? [chip("Play all", false, playAll)] : null);
   }
 
   // ---------- Paging: keeps loading more songs as you scroll ----------
@@ -2878,12 +2889,10 @@
   $("home-link").addEventListener("click", (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // let "open in new tab" work
     e.preventDefault();
-    $("search-input").value = "";
-    syncSearchUi();
-    markNav(null);
-    loadTrending();
-    const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+    // reload the whole site: it starts again at the top, on Trending (offline, it opens Offline Songs as usual)
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    window.scrollTo(0, 0);
+    location.reload();
   });
 
   // ---------- Recently played ----------
