@@ -569,12 +569,6 @@
   .eq-panel{max-height:calc(100vh - var(--bar-h,188px) - 36px - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - var(--bar-h,188px) - 36px - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
   .eq-graph{position:relative;height:100px;margin:0 0 12px;border-radius:14px;background:#120d1c;border:1px solid var(--line);overflow:hidden;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none}
   .eq-graph svg{display:block}
-  /* equalizer extras: live dB readout, active preset, "Custom" chip */
-  .band .db{font-size:11px;font-weight:700;color:var(--amber);min-height:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .band .db.zero{color:var(--muted);font-weight:500}
-  .presets button.active{color:var(--pink);border-color:var(--pink)}
-  .speed{flex-wrap:wrap}.speed>span{flex:0 0 100%;text-align:center}   /* label on its own line so all 6 speeds fit in one row */
-  .presets .custom-chip{display:inline-flex;align-items:center;padding:6px 12px;font-size:12px;border-radius:999px;color:var(--amber);border:1px dashed var(--amber)}
   .eq-graph .eq-line{filter:drop-shadow(0 0 4px #ff4d8d99)}
   .eq-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
   .eq-foot button{min-height:44px;padding:0 22px;border-radius:12px;font-size:15px;font-weight:700}
@@ -648,7 +642,7 @@
     background-image:radial-gradient(60% 40% at 50% 38%,#ff4d8d26,transparent 70%),radial-gradient(50% 35% at 70% 70%,#ffb34722,transparent 70%);
     transition:opacity .4s ease,visibility .4s}
   #splash.done{opacity:0;visibility:hidden}
-  .splash-logo{width:96px;height:96px;border-radius:24px;box-shadow:0 12px 40px #ff4d8d40;animation:splashpulse 1.8s ease-in-out infinite}
+  .splash-logo{width:96px;height:96px;border-radius:0;box-shadow:0 12px 40px #ff4d8d40;animation:splashpulse 1.8s ease-in-out infinite}
   .splash-logo svg{display:block;width:100%;height:100%}
   .splash-name{font-size:28px;font-weight:800;letter-spacing:.3px;color:#f6f1ff;font-family:inherit}
   .splash-bar{width:min(240px,70vw);height:6px;border-radius:999px;background:#2c2340;overflow:hidden}
@@ -718,7 +712,7 @@
   .player-bar .yt-full{order:10;flex:0 0 100%;justify-content:center;min-height:24px}
 
   .list-head .chips a,.list-head .chips button{height:38px;min-height:38px;padding:0 14px;font-size:13px}
-  /* ---------- Heading buttons: normal size; "Play all" and "+ New playlist" use the pink-to-orange color ---------- */
+  /* ---------- Heading buttons: normal size; "+ New playlist" uses the pink-to-orange color ---------- */
   .chips button.plbtn{background:linear-gradient(135deg,var(--pink),var(--amber));color:#1a0f1f;border:1px solid transparent;font-weight:700}
 
   /* ---------- Website animations ---------- */
@@ -782,17 +776,22 @@
   }
   /* touch screens: every button is at least 44px, so it is easy to tap */
   @media (pointer:coarse){
-    html body button,html body .chips a,html body .yt-full{min-width:44px!important;min-height:44px!important}
+    html body :is(.ic,.chips button,.chips a,.speed button,.presets button,button.small,button.pldel,.actions button,.eq-foot button,.dl-app,.sclear,.yt-full){min-width:44px!important;min-height:44px!important}   /* small buttons only: cards keep their own size */
     html body .sclear{margin-top:-22px;right:2px}
   }
   @media (pointer:coarse) and (max-width:480px){   /* narrow phones: icon only, so the song name has room */
     html body .player-bar #dl-btn.ic.wide{font-size:0;gap:0;padding:0;width:44px;justify-content:center}
+    html body .player-bar #dl-btn.ic.wide .i{width:20px;height:20px}   /* a fixed size, so the icon does not disappear with font-size:0 */
   }
+  /* "+ New playlist" stays on the same line as "My Playlists", on the right */
+  html body .list-head:has(.chips>button.plbtn:only-child){flex-wrap:nowrap}
+  html body .list-head:has(.chips>button.plbtn:only-child) h3{flex:1 1 auto;min-width:0}
+  html body .list-head .chips:has(>button.plbtn:only-child){width:auto;flex:none;margin:0 0 0 auto;flex-wrap:nowrap}
 </style>
 </head>
 <body>
 <div id="splash" role="status" aria-live="polite">
-  <div class="splash-logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d8d"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="#000"/><g fill="url(#sg)" transform="translate(24 24) scale(1.2) translate(-12.8 -12)"><rect x="3" y="9" width="2.6" height="6" rx="1.3"/><rect x="7.4" y="5" width="2.6" height="14" rx="1.3"/><rect x="11.8" y="2" width="2.6" height="20" rx="1.3"/><rect x="16.2" y="6" width="2.6" height="12" rx="1.3"/><rect x="20.6" y="9.5" width="2" height="5" rx="1"/></g></svg></div>
+  <div class="splash-logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d8d"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><rect width="48" height="48" fill="#000"/><g fill="url(#sg)" transform="translate(24 24) scale(1.2) translate(-12.8 -12)"><rect x="3" y="9" width="2.6" height="6" rx="1.3"/><rect x="7.4" y="5" width="2.6" height="14" rx="1.3"/><rect x="11.8" y="2" width="2.6" height="20" rx="1.3"/><rect x="16.2" y="6" width="2.6" height="12" rx="1.3"/><rect x="20.6" y="9.5" width="2" height="5" rx="1"/></g></svg></div>
   <div class="splash-name">Abdulltune</div>
   <div class="splash-bar" id="splash-bar" role="progressbar" aria-label="Resources loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="splash-fill"></i></div>
   <div class="splash-text" id="splash-text">Resources loading… 0%</div>
@@ -1309,9 +1308,6 @@
   const EQ_KEY = "abdulltune_eq";
   const BANDS = [60, 230, 910, 3600, 14000];
   const BAND_LABELS = ["60", "230", "910", "3.6k", "14k"];
-  const BAND_TEXT = ["60 Hz", "230 Hz", "910 Hz", "3.6 kHz", "14 kHz"];   // labels shown under the sliders
-  const bandDbEls = [], presetBtns = {};
-  let customChip = null;
   const PRESETS = { Flat: [0,0,0,0,0], Bass: [7,4,0,-1,-1], Vocal: [-2,0,4,3,-1], Treble: [-2,-1,0,4,7], Rock: [5,3,-1,3,5], Electronic: [5,3,-1,2,4] };
   let eqVals = (() => {
     try {
@@ -1322,60 +1318,37 @@
   })();
   const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (IS_IOS) eqVals = PRESETS.Flat.slice();   // iPhone: starts flat, the equalizer switches on when you move a slider
-  let ac = null, filters = [], preamp = null, limiter = null;
+  let ac = null, filters = [];
   let corsFallbackUsed = false; // true when the current track had to play without CORS (no equalizer for it)
 
   function initEq() {
     if (ac) { ac.resume().catch(() => {}); return; }
     // never wire a non-CORS stream into Web Audio: it would play silence
     if (corsFallbackUsed || !audioEl.hasAttribute("crossorigin")) return;
+    // a flat equalizer needs no sound engine: the phone plays the song itself, which works better on the lock screen
+    if (!eqVals.some((v) => v !== 0)) return;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       try { ac = new AC({ latencyHint: "playback" }); } catch (e) { ac = new AC(); }   // music mode: friendlier to the lock screen
       ac.onstatechange = keepAudioAlive;                                                // if the phone suspends the sound engine, wake it again
       ac.resume().catch(() => {}); // Safari can leave a new context suspended (= silence)
       let prev = ac.createMediaElementSource(audioEl);
-      preamp = ac.createGain(); prev.connect(preamp); prev = preamp;   // lowers the volume a little when bands are boosted
       BANDS.forEach((f, i) => {
         const b = ac.createBiquadFilter();
         b.type = "peaking"; b.frequency.value = f; b.Q.value = 1; b.gain.value = eqVals[i];
         prev.connect(b); prev = b; filters.push(b);
       });
-      // safety limiter: catches loud peaks so strong bass / treble boosts do not crackle
-      limiter = ac.createDynamicsCompressor();
-      limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20;
-      limiter.attack.value = 0.003; limiter.release.value = 0.25;
-      prev.connect(limiter); limiter.connect(ac.destination);
-      updatePreamp();
-    } catch (e) { ac = null; filters = []; preamp = null; limiter = null; }
-  }
-  function updatePreamp() {
-    if (!preamp) return;
-    const boost = Math.max(0, ...eqVals);                    // loudest boosted band, in dB
-    preamp.gain.value = Math.pow(10, -(boost * 0.5) / 20);   // take back half of it
-  }
-  // live dB numbers, the highlighted preset (or "Custom"), and screen-reader values
-  function updateEqUi() {
-    const sliders = document.querySelectorAll("#bands input");
-    eqVals.forEach((v, i) => {
-      const txt = (v > 0 ? "+" : "") + v + " dB";
-      if (bandDbEls[i]) { bandDbEls[i].textContent = txt; bandDbEls[i].classList.toggle("zero", v === 0); }
-      if (sliders[i]) sliders[i].setAttribute("aria-valuetext", txt);
-    });
-    let match = null;
-    Object.keys(PRESETS).forEach((n) => { if (PRESETS[n].every((x, k) => x === eqVals[k])) match = n; });
-    Object.keys(presetBtns).forEach((n) => { presetBtns[n].classList.toggle("active", n === match); presetBtns[n].setAttribute("aria-pressed", String(n === match)); });
-    if (customChip) customChip.hidden = !!match;
+      prev.connect(ac.destination);
+    } catch (e) { ac = null; filters = []; }
   }
   function applyEq(vals) {
     eqVals = vals.slice();
     try { localStorage.setItem(EQ_KEY, JSON.stringify(eqVals)); } catch (e) {}
     filters.forEach((b, i) => (b.gain.value = eqVals[i]));
     document.querySelectorAll("#bands input").forEach((el, i) => (el.value = eqVals[i]));
-    updatePreamp();
-    updateEqUi();
     drawEqGraph();
     startIosEq();
+    if (!IS_IOS && !ac && audioEl.getAttribute("src")) initEq();   // a slider or preset was changed: switch the equalizer on now
   }
   // iPhone/iPad: Safari only lets the audio engine start from a tap, so it is switched on here (a slider or preset tap)
   // and the current song is reloaded once with CORS so the equalizer can process it
@@ -1400,26 +1373,18 @@
     inp.type = "range"; inp.min = -12; inp.max = 12; inp.step = 1; inp.value = eqVals[i];
     inp.setAttribute("aria-label", BAND_LABELS[i] + " Hz");
     inp.oninput = () => { const v = eqVals.slice(); v[i] = Number(inp.value); applyEq(v); };
-    inp.title = "Double-tap to reset this band";
-    inp.ondblclick = () => { const v = eqVals.slice(); v[i] = 0; applyEq(v); };
     const lab = document.createElement("span");
-    lab.textContent = BAND_TEXT[i];
+    lab.textContent = BAND_LABELS[i];
     const vw = document.createElement("div"); vw.className = "vw"; vw.appendChild(inp);
-    const db = document.createElement("span"); db.className = "db"; bandDbEls[i] = db;
-    band.append(db, vw, lab);
+    band.append(vw, lab);
     $("bands").appendChild(band);
   });
   Object.keys(PRESETS).forEach((name) => {
     const b = document.createElement("button");
     b.className = "secondary"; b.type = "button"; b.textContent = name;
     b.onclick = () => applyEq(PRESETS[name]);
-    presetBtns[name] = b;
     $("presets").appendChild(b);
   });
-  customChip = document.createElement("span");
-  customChip.className = "custom-chip"; customChip.textContent = "Custom"; customChip.hidden = true;
-  $("presets").appendChild(customChip);
-  updateEqUi();
   function setEqPanel(open) {
     $("eq-panel").classList.toggle("open", open);
     $("eq-btn").setAttribute("aria-expanded", String(open));
@@ -1443,10 +1408,6 @@
       d += " C" + (p1[0] + (p2[0] - p0[0]) / 6) + "," + (p1[1] + (p2[1] - p0[1]) / 6) + " " +
            (p2[0] - (p3[0] - p1[0]) / 6) + "," + (p2[1] - (p3[1] - p1[1]) / 6) + " " + p2[0] + "," + p2[1];
     }
-    const scaleText =
-      '<line x1="0" x2="' + w + '" y1="' + dbToY(0) + '" y2="' + dbToY(0) + '" stroke="#ffffff26" stroke-dasharray="3 4"/>' +
-      [[12, "+12 dB"], [0, "0 dB"], [-12, "-12 dB"]].map((r) =>
-        '<text x="6" y="' + (dbToY(r[0]) + (r[0] === 12 ? 9 : r[0] === -12 ? -3 : -3)) + '" fill="#a79bc0" font-size="9">' + r[1] + "</text>").join("");
     eqGraph.innerHTML =
       '<svg width="' + w + '" height="' + GRAPH_H + '" viewBox="0 0 ' + w + " " + GRAPH_H + '">' +
       '<defs><linearGradient id="eqfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4d8d" stop-opacity=".5"/><stop offset="1" stop-color="#ff4d8d" stop-opacity="0"/></linearGradient>' +
@@ -1456,7 +1417,7 @@
       '<path d="' + d + " L" + w + "," + GRAPH_H + " L0," + GRAPH_H + ' Z" fill="url(#eqfill)"/>' +
       '<path class="eq-line" d="' + d + '" fill="none" stroke="url(#eqstroke)" stroke-width="2.6" stroke-linecap="round"/>' +
       xs.map((x, i) => '<circle cx="' + x + '" cy="' + ys[i] + '" r="5.5" fill="#fff" stroke="#ff4d8d" stroke-width="3"/>').join("") +
-      scaleText + "</svg>";
+      "</svg>";
   }
   let dragBand = -1;
   const graphDb = (e) => yToDb(e.clientY - eqGraph.getBoundingClientRect().top);
@@ -1496,6 +1457,10 @@
   audioEl.addEventListener("error", () => {
     const src = audioEl.getAttribute("src");
     if (!src) return;
+    const cur = queue[qIndex];
+    if (/^blob:/.test(src) && cur && !cur.offline && !(cur.rec && cur.rec.blob) && blobTriedFor !== cur.id) {
+      blobTriedFor = cur.id; audioEl.src = cur.url; audioEl.play().catch(() => {}); return;
+    }
     if (/^(blob|data):/.test(src)) { if (!skipBroken("Couldn't play this song. Skipping to the next one.")) toast("Couldn't play this saved song."); return; }
     if (!corsFallbackUsed && !ac && audioEl.hasAttribute("crossorigin")) {
       corsFallbackUsed = true;
@@ -1550,6 +1515,27 @@
 
   let pendingSeek = null; // where to continue the restored last song when Play is pressed
   let playHist = [], lastItem = null, skipHist = false; // songs played before (for Previous while shuffling)
+  // While a song is ending, the next one is downloaded in advance, so a locked phone does not have to fetch it in the gap.
+  let ready = null, readyFor = null;   // ready = { id, blob }
+  async function prepareNext() {
+    if (shuffleOn || repeatMode === 2 || !navigator.onLine) return;
+    const it = queue[qIndex + 1] || (repeatMode === 1 ? queue[0] : null);
+    if (!it || it.offline || (it.rec && it.rec.blob) || readyFor === it.id) return;
+    readyFor = it.id;
+    try {
+      const r = it.preview ? await fetch(it.url) : await fetchAudio(it.id);
+      if (!r.ok) return;
+      let blob = await r.blob();
+      if (blob.size < 10000 || /text|json|xml/.test(blob.type)) return;   // not a song: stream it the normal way
+      if (!/^(audio|video)/.test(blob.type)) blob = new Blob([blob], { type: "audio/mpeg" });
+      if (readyFor === it.id) ready = { id: it.id, blob };
+    } catch (e) {}                                                        // the song will stream the normal way
+  }
+  audioEl.addEventListener("timeupdate", () => {
+    const d = audioEl.duration;
+    if (!audioEl.paused && isFinite(d) && d - audioEl.currentTime < 60) prepareNext();
+  });
+
   function playIndex(i) {
     const it = queue[i];
     if (!it) return;
@@ -1561,7 +1547,11 @@
     if (it.offline || (it.rec && it.rec.blob)) {
       currentObjectUrl = URL.createObjectURL(it.rec.blob);
       url = currentObjectUrl;
+    } else if (ready && ready.id === it.id) {
+      currentObjectUrl = URL.createObjectURL(ready.blob);
+      url = currentObjectUrl;
     }
+    ready = null; readyFor = null;
     // each new track gets a fresh chance to use CORS (and so the equalizer)
     corsFallbackUsed = false;
     blobTriedFor = null;
@@ -1584,9 +1574,13 @@
     setMsState("playing");    // keep the lock-screen card alive while the next song loads
   }
   let shuffleRef = null, shuffleSeen = new Set();
-  // ---------- Keep the music going: when the list is about to run out, add more songs to the queue ----------
-  let extendingFor = null;
-  async function extendQueue() {
+  // ---------- Long lists: load the next page of the SAME list; playback stops when the whole list has played ----------
+  let extendingFor = null, extendJob = null;
+  function extendQueue() {
+    if (extendingFor === queue && extendJob) return extendJob;       // already loading: wait for the same result
+    return (extendJob = loadNextPage());
+  }
+  async function loadNextPage() {
     const q = queue, cur = q[qIndex];
     if (!q.length || extendingFor === q || repeatMode === 1 || !navigator.onLine) return 0;
     if (cur && cur.offline) return 0;                                  // playing the offline library: no online songs mixed in
@@ -1601,16 +1595,9 @@
         for (let i = 0; i < 40 && viewItems.length === before && !pager.done && !pager.failed; i++) await new Promise((r) => setTimeout(r, 250));
         if (viewItems.length > before) more = viewItems.slice(before);
       }
-      // 2) otherwise: more trending songs the person has not heard in this queue
-      if (!more.length) {
-        const lists = await Promise.all(PUNJABI_TRENDING.map((n) => trendingFor(n).catch(() => [])));
-        const have = new Set(q.map((x) => x.id));
-        const mixed = [];
-        for (let i = 0; i < 6; i++) lists.forEach((l) => { const t = l[i]; if (t && !have.has(t.id)) { have.add(t.id); mixed.push(t); } });
-        more = mixed.map(normOnline);
-      }
     } catch (e) { more = []; }
-    if (!more.length || queue !== q) { if (queue === q) extendingFor = null; return 0; }
+    if (queue === q) extendingFor = null;
+    if (!more.length || queue !== q) return 0;
     q.push(...more);
     return more.length;
   }
@@ -1624,7 +1611,7 @@
       let pool = [];
       queue.forEach((q, i) => { if (i !== qIndex && !shuffleSeen.has(q.id)) pool.push(i); });
       if (!pool.length) {
-        if (auto && repeatMode === 0) { extendQueue().then((n) => { if (n) step(dir, auto); }); return; }   // everything has played: bring more songs
+        if (auto && repeatMode === 0) { extendQueue().then((n) => { if (n) step(dir, auto); }); return; }   // everything has played: load the next page, or stop
         shuffleSeen = new Set(queue[qIndex] ? [queue[qIndex].id] : []);
         queue.forEach((q, i) => { if (i !== qIndex) pool.push(i); });
       }
@@ -1632,7 +1619,7 @@
     }
     let n = qIndex + dir;
     if (n >= queue.length || n < 0) {
-      if (auto && repeatMode === 0) { extendQueue().then((k) => { if (k) step(dir, auto); }); return; }   // end of the list: bring more songs
+      if (auto && repeatMode === 0) { extendQueue().then((k) => { if (k) step(dir, auto); }); return; }   // end of the list: load the next page, or stop
       n = (n + queue.length) % queue.length;
     }
     playIndex(n);
@@ -1962,7 +1949,6 @@
     if (seq !== viewSeq) return;
     renderList(saved.map((r) => ({ id: r.id, title: r.title, artist: r.artist, offline: true, rec: r, art: offlineArt(r) })),
       ["No offline songs yet", "Tap Save Offline on any song to listen without internet."]);
-    setChips(viewItems.length ? [chip("Play all", false, playAll)] : null);
   }
 
   function renderFavorites() {
@@ -1971,7 +1957,6 @@
     setChips(null);
     listTitleEl.textContent = "Favorites";
     renderList(getFavs().map(normOnline), ["No favorites yet", "Tap the heart on any song to add it to your favorites."]);
-    setChips(viewItems.length ? [chip("Play all", false, playAll)] : null);
   }
 
   // ---------- Paging: keeps loading more songs as you scroll ----------
@@ -2142,14 +2127,6 @@
     }
   }
 
-  // "Play all" waits for the list to finish loading, so it never plays the previous list's songs
-  function playAll() {
-    const go = () => { if (viewItems.length) { queue = viewItems.slice(); playIndex(0); } };
-    const p = pager;
-    if (!p) { go(); return; }
-    Promise.resolve(p.ready).then(() => { if (p === pager) go(); });
-  }
-
   // Trending = popular Punjabi songs: the top songs of the biggest Punjabi artists, mixed together.
   // Full songs come from Audius; if an artist has few there, 30-second Apple Music previews fill in.
   const PUNJABI_TRENDING = ["Sidhu Moose Wala", "Karan Aujla", "Shubh", "Diljit Dosanjh", "AP Dhillon",
@@ -2192,14 +2169,12 @@
       });
       if (!mixed.length) throw new Error("none");
       renderList(fullFirst(mixed).map(normOnline), NO_TRACKS);
-      setChips([chip("Play all", false, playAll)]);
     } catch (e) {
       if (seq !== viewSeq) return;
       try {
         const data = await api("/tracks/trending?limit=20");
         if (seq !== viewSeq) return;
         renderList(data.filter(playable).slice(0, 20).map(normOnline), NO_TRACKS);
-        if (viewItems.length) setChips([chip("Play all", false, playAll)]);
       } catch (e2) {
         if (seq !== viewSeq) return;
         showLoadError("Could not load tracks", loadTrending);
@@ -2365,7 +2340,7 @@
   function setChips(nodes) { chipsEl.innerHTML = ""; chipsEl.hidden = !nodes; (nodes || []).forEach((n) => chipsEl.appendChild(n)); }
   function chip(label, on, fn, isToggle) {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "secondary small" + (on ? " active" : "") + (/play all|new playlist/i.test(label) ? " plbtn" : ""); b.textContent = label; b.onclick = fn;
+    b.type = "button"; b.className = "secondary small" + (on ? " active" : "") + (/new playlist/i.test(label) ? " plbtn" : ""); b.textContent = label; b.onclick = fn;
     if (isToggle) b.setAttribute("aria-pressed", String(!!on));
     return b;
   }
@@ -2480,8 +2455,7 @@
     pushDetail();
     view = "collection";
     listTitleEl.textContent = title;
-    setChips([chip("\u2190 Back to results", false, () => goBack(() => (searchData ? showSearchTab(searchData.tab) : loadTrending()))),
-              chip("Play all", false, playAll)]);
+    setChips([chip("\u2190 Back to results", false, () => goBack(() => (searchData ? showSearchTab(searchData.tab) : loadTrending())))]);
     const ready = startPaged(path, NO_TRACKS);
     const p = pager;
     // if an album/playlist turns out to be empty, hide it from the results from now on
@@ -2746,7 +2720,7 @@
     pushDetail();
     view = "plist";
     listTitleEl.textContent = n;
-    setChips([chip("\u2190 Playlists", false, () => goBack(renderMyPlaylists)), chip("Play all", false, playAll)]);
+    setChips([chip("\u2190 Playlists", false, () => goBack(renderMyPlaylists))]);
     renderList(pl.tracks.map(normOnline), ["This playlist is empty", 'Tap "+" on any song card to add it here.'],
       { remove: (it) => {
         const all = getPls();            // always re-read, so other edits are never lost
@@ -2829,17 +2803,12 @@
     const m = SLEEP[sleepIdx];
     if (m) sleepT = setTimeout(() => { audioEl.pause(); sleepIdx = 0; paintSleep(); toast("Sleep timer: playback paused."); }, m * 60000);
   };
-  const SPEED_KEY = "abdulltune_speed", SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-  let curSpeed = 1;
-  try { const sv = parseFloat(localStorage.getItem(SPEED_KEY)); if (SPEEDS.includes(sv)) curSpeed = sv; } catch (e) {}
-  audioEl.defaultPlaybackRate = curSpeed; audioEl.playbackRate = curSpeed;
-  SPEEDS.forEach((r) => {
+  [0.75, 1, 1.25, 1.5].forEach((r) => {
     const b = document.createElement("button");
-    b.className = "secondary" + (r === curSpeed ? " active" : ""); b.type = "button"; b.textContent = r + "x";
-    b.setAttribute("aria-pressed", String(r === curSpeed));
+    b.className = "secondary" + (r === 1 ? " active" : ""); b.type = "button"; b.textContent = r + "x";
+    b.setAttribute("aria-pressed", String(r === 1));
     b.onclick = () => {
       audioEl.defaultPlaybackRate = r; audioEl.playbackRate = r;
-      try { localStorage.setItem(SPEED_KEY, String(r)); } catch (e) {}
       document.querySelectorAll("#speed button").forEach((x) => { x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", String(x === b)); });
     };
     $("speed").appendChild(b);
