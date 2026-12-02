@@ -787,6 +787,23 @@
   html body .list-head:has(.chips>button.plbtn:only-child){flex-wrap:nowrap}
   html body .list-head:has(.chips>button.plbtn:only-child) h3{flex:1 1 auto;min-width:0}
   html body .list-head .chips:has(>button.plbtn:only-child){width:auto;flex:none;margin:0 0 0 auto;flex-wrap:nowrap}
+  /* timer at the left end and equalizer at the right end of the controls row */
+  .ctrl #sleep-btn{margin-right:auto}
+  .ctrl #eq-btn{margin-left:auto}
+  @media (max-width:430px){html body .player-bar .ctrl{gap:4px}}
+  @media (max-width:380px){   /* seven buttons must fit a narrow phone, so they get a little smaller there */
+    html body .player-bar .ctrl{gap:3px}
+    html body .player-bar .ctrl .ic:not(.big){min-width:40px!important;min-height:40px!important;width:40px;height:40px;padding:0}
+  }
+  @media (max-width:340px){
+    html body .player-bar .ctrl .ic:not(.big){min-width:36px!important;min-height:36px!important;width:36px;height:36px}
+  }
+  /* Offline button: always the icon with its label side by side in a pill, on every screen size */
+  html body .player-bar #dl-btn.ic.wide{font-size:15px;gap:8px;padding:0 16px;width:auto;min-width:0;flex:none;white-space:nowrap;justify-content:center}
+  html body .player-bar #dl-btn.ic.wide .i{width:1.2em;height:1.2em}
+  html body .player-bar #now-playing{min-width:0}
+  @media (max-width:430px){html body .player-bar #dl-btn.ic.wide{font-size:14px;gap:6px;padding:0 14px}}
+  @media (max-width:340px){html body .player-bar #dl-btn.ic.wide{font-size:13px;gap:5px;padding:0 12px}}
 </style>
 </head>
 <body>
@@ -927,15 +944,15 @@
     <div class="mini"><img id="mini-img" alt="" hidden /><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="9" width="2.6" height="6" rx="1.3"/><rect x="7.4" y="5" width="2.6" height="14" rx="1.3"/><rect x="11.8" y="2" width="2.6" height="20" rx="1.3"/><rect x="16.2" y="6" width="2.6" height="12" rx="1.3"/><rect x="20.6" y="9.5" width="2" height="5" rx="1"/></svg></div>
     <strong id="now-playing">Nothing playing</strong>
     <button class="ic wide" id="dl-btn" type="button" title="Save this song offline" aria-label="Save this song offline" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg> Offline</button>
-    <button class="ic wide" id="sleep-btn" type="button" title="Sleep timer" aria-label="Sleep timer: off" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.3" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 9.8v3.9l2.6 1.5M9.5 3h5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button class="ic" id="eq-btn" type="button" title="Equalizer" aria-label="Equalizer" aria-expanded="false" aria-controls="eq-panel"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="#ffa393" stroke-width="2" stroke-linecap="round"><path d="M3 6h3M11 6h10M3 12h11M19 12h2M3 18h5M13 18h8"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="16.5" cy="12" r="2.5"/><circle cx="10.5" cy="18" r="2.5"/></svg></button>
     <div class="seek"><span id="t-cur">0:00</span><input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek" /><span id="t-dur">0:00</span></div>
     <div class="ctrl">
+      <button class="ic wide" id="sleep-btn" type="button" title="Sleep timer" aria-label="Sleep timer: off" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.3" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 9.8v3.9l2.6 1.5M9.5 3h5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="ic" id="shuffle-btn" type="button" title="Shuffle" aria-label="Shuffle" aria-pressed="false">&#8644;</button>
       <button class="ic" id="prev-btn" type="button" title="Previous" aria-label="Previous"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5.5v13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M18.5 6.5v11L10 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
       <button class="ic big" id="play-btn" type="button" title="Play / Pause" aria-label="Play"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13L19 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
       <button class="ic" id="next-btn" type="button" title="Next" aria-label="Next"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5.5v13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M5.5 6.5v11L14 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
       <button class="ic" id="repeat-btn" type="button" title="Repeat" aria-label="Repeat: off" aria-pressed="false">&#8635;</button>
+      <button class="ic" id="eq-btn" type="button" title="Equalizer" aria-label="Equalizer" aria-expanded="false" aria-controls="eq-panel"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="#ffa393" stroke-width="2" stroke-linecap="round"><path d="M3 6h3M11 6h10M3 12h11M19 12h2M3 18h5M13 18h8"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="16.5" cy="12" r="2.5"/><circle cx="10.5" cy="18" r="2.5"/></svg></button>
     </div>
     <a class="yt-full" id="yt-full" target="_blank" rel="noopener noreferrer" hidden></a>
     <audio id="audio" crossorigin="anonymous"></audio>
@@ -3146,7 +3163,15 @@
     document.body.classList.toggle("is-offline", off);
     $("offline-badge").hidden = !off;
   }
-  window.addEventListener("offline", () => { paintOffline(); toast("You're offline. Open Offline Songs to play your saved songs."); });
+  window.addEventListener("offline", () => {
+    paintOffline();
+    // no internet: open Offline Songs by itself (a short wait first, so a quick signal blip does not move the person)
+    setTimeout(() => {
+      if (navigator.onLine) return;
+      if (view !== "offline") goOffline();
+      toast("You're offline. Showing your saved songs.");
+    }, 800);
+  });
   window.addEventListener("online", () => { paintOffline(); toast("Back online."); });
   paintOffline();
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
